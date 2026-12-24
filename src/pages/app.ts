@@ -408,7 +408,8 @@ async function start() {
   if (said === "connected") note("new");
   const mine = await load();
   // Until we know who signed in, the log kept here may belong to somebody else, so it stays out of sight.
-  if (said === "connected" || (mine?.source === "hevy" && signed() === "new")) return read(true);
+  // Signed in and nothing here: the first reading was cut short, so it goes on by itself.
+  if (said === "connected" || (mine ? mine.source === "hevy" && signed() === "new" : !said && signed())) return read(true);
   if (!mine) return door(SAID[said ?? ""] ?? "");
   use(mine); chrome(); route();
   if (said && SAID[said]) tell(SAID[said]);

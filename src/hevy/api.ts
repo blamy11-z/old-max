@@ -63,7 +63,7 @@ async function get<T>(net: Net, path: string, note?: (wait: number) => void, pat
 }
 
 interface RawSet { type?: string; weight_kg?: number | null; reps?: number | null; rpe?: number | null }
-interface RawWorkout { id: string; title?: string; start_time: string; exercises?: { title: string; exercise_template_id: string; sets?: RawSet[] }[] }
+interface RawWorkout { id: string; title?: string; start_time: string; exercises?: { title?: string; exercise_template_id: string; sets?: RawSet[] }[] }
 interface Paged { page_count?: number }
 
 /** Keeps weights, reps, dates and names. Notes, photos and descriptions are dropped before anything is stored. */
@@ -73,7 +73,7 @@ export function slim(w: RawWorkout): Workout | null {
   return {
     id: w.id, title: w.title ?? "", t,
     entries: (w.exercises ?? []).map((e) => ({
-      ex: e.exercise_template_id, title: e.title,
+      ex: e.exercise_template_id, title: e.title || "Unnamed exercise",
       sets: (e.sets ?? []).map((s) => ({
         kg: s.weight_kg ?? 0, reps: s.reps ?? 0, rpe: s.rpe ?? null,
         kind: (["warmup", "failure", "dropset"].includes(s.type ?? "") ? s.type : "normal") as SetKind,
@@ -153,7 +153,7 @@ export async function sync(net: Net, old: Log | null, say?: (p: Progress) => voi
   const used = new Set(workouts.flatMap((w) => w.entries.map((e) => e.ex)));
   let list = known?.templates ?? {};
   if ([...used].some((id) => !list[id])) list = await templates(net).catch((e) => { if (e instanceof SignedOut) throw e; return list; });
-  const unit: Unit = known ? known.unit : me.weight_unit === "kg" ? "kg" : "lb";
+  const unit: Unit = known ? known.unit : /^lb/.test(me.weight_unit ?? "") ? "lb" : "kg";
   return {
     source: "hevy", owner: me.id ?? "", name: me.name || me.username || "", unit, workouts, synced: began,
     templates: Object.fromEntries(Object.entries(list).filter(([id]) => used.has(id))),

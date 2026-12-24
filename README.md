@@ -21,7 +21,7 @@ A new max is rare. A weight that quietly got lighter happens all the time, and a
 4. Press **Workouts**, pick 185 under the bar and drag the handle back to the day it was too heavy. **Save as a picture** draws a card in your browser.
 5. Press **Lifts**, then **Bench Press**. Pick a rod to read that weight's life.
 6. **My gym**, in the menu under his name, is for your bar, your plates and where a warm-up ends.
-7. With your own account: **Open my Hevy log**, then **Connect Hevy**. Access is read-only. Your name in the corner opens the menu with **Disconnect and delete**.
+7. With your own account: on the front page press **Open my Hevy log**, then **Connect Hevy**. Access is read-only. Your name in the corner opens the menu with **Disconnect and delete**.
 
 No Hevy account at hand? The same page opens a Hevy export file, and the file never leaves your device.
 
@@ -31,7 +31,7 @@ No Hevy account at hand? The same page opens a Hevy export file, and the file ne
 - **Heat** is the weight divided by that number. A break makes the estimate drop, so an old weight turns orange again.
 - **Your max** is a weight heavier than anything before it in the log. The first two sessions of a lift only set the starting point.
 - **Warm-up** means a heavier set followed that day and the weight was under 80% of the most you could lift. My gym moves that line between 60% and 90%.
-- **The way up** to a weight is copied from the day in the past year when you worked up to the closest weight, within 12%. The page names that day. A step your plates can't make moves to the nearest load they can, and the page says so. If the log has none, the steps are a plain ramp and the page says they are ours.
+- **The way up** to a weight is copied from the day in the past year when you worked up to the closest weight, within 12%. The page names that day. A step your plates can't make moves to the nearest load they can, and the page says so. A set nearly as heavy as the top one does not count as a warm-up. If the log has none, the steps are ours and the page says so: a plain ramp that stops at your old maxes where one is close, and at loads with few plates where none is.
 - **Plates** are the shortest pile that your own set of plates can make.
 
 The rules live in [`lives.ts`](src/core/lives.ts), [`chapters.ts`](src/core/chapters.ts), [`rack.ts`](src/core/rack.ts) and [`units.ts`](src/core/units.ts).
@@ -70,8 +70,8 @@ The page asks `api.hevyapp.com` for your workouts itself and keeps them in Index
 ```sh
 npm install
 npm run dev      # the site at localhost:4517, sample log and export files work
-npm test         # 71 unit tests
-npm run e2e      # 26 browser tests of the built site with a pretend Hevy, after npm run build
+npm test         # 73 unit tests
+npm run e2e      # 34 browser tests of the built site with a pretend Hevy, after npm run build
 ```
 
 To connect real accounts, register an app at [developers.hevy.com](https://developers.hevy.com) with the redirect `https://<your site>/api/callback`, deploy to Cloudflare Pages and set `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET` and a random `SESSION_KEY` as secrets.

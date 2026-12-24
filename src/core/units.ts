@@ -95,15 +95,19 @@ const IN_TITLE: [Gear, RegExp][] = [
 ];
 export function gearOf(title: string, t?: TemplateInfo): Gear {
   const e = t?.equipment ?? "";
+  // Hevy files weighted pull-ups and dips under machines. The weight hangs on a belt.
+  if (/^(bodyweight_|weighted_)/.test(t?.type ?? "")) return "other";
   if (/smith/i.test(title) || e === "machine") return "stack";
   if (e === "dumbbell" || e === "kettlebell" || e === "barbell") return e;
+  // Bands, loose plates, straps: known, and none of the things we draw.
+  if (e && e !== "none") return "other";
   return IN_TITLE.find(([, words]) => words.test(title))?.[0] ?? "other";
 }
 
 const LESS_IS_HARDER = /assisted|destekli|assistit|asistid|assistid|unterst[uü]tzt|assisté/i;
 /** Assisted lifts count backwards, and time or distance has no weight to follow. */
 export function followable(title: string, t?: TemplateInfo): boolean {
-  if (t && !/^(weight_reps|weight_only|bodyweight_weighted|reps_only|weighted_bodyweight|custom)?$/.test(t.type)) return false;
+  if (t && !/^(weight_reps|weight_only|bodyweight_weighted|bodyweight_reps|reps_only|weighted_bodyweight|custom)?$/.test(t.type)) return false;
   return !LESS_IS_HARDER.test(title);
 }
 

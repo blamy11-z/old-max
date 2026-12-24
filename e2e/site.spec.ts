@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { hevy, raw } from "./fake.ts";
+import { bare, hevy, raw } from "./fake.ts";
 
 const clean = (page: Page) => {
   const bad: string[] = [];
@@ -97,6 +97,17 @@ test.describe("before a set", () => {
     await page.getByRole("button", { name: "Done, next is 205" }).dblclick();
     await expect(page.locator(".now .is")).toHaveText("205");
   });
+  for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]] as const)
+    test(`the question and the answer are on the screen at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/app?log=sample#/today");
+      for (const next of ["135", "185", "205"]) { await page.getByRole("button", { name: `Done, next is ${next}` }).click(); await page.waitForTimeout(450); }
+      await expect(page.locator(".reps")).toBeInViewport({ ratio: 1 });
+      await page.locator(".reps").getByRole("button", { name: "7", exact: true }).click();
+      await expect(page.locator(".verdict")).toBeInViewport({ ratio: 1 });
+      const bar = page.locator("nav.main");
+      await expect.poll(async () => { const v = (await page.locator(".verdict").boundingBox())!, n = (await bar.boundingBox())!; return n.y < height / 2 || v.y + v.height <= n.y; }).toBe(true);
+    });
   test("a look at kilograms does not lose the weight or the step", async ({ page }) => {
     await page.goto("/app?log=sample#/today/bench/185");
     await page.locator(".next").click();
@@ -277,6 +288,40 @@ test.describe("sign-in", () => {
     await page.goto("/app?log=sample#/lift/%");
     await expect(page.locator(".apphero h1")).toBeVisible();
     expect(bad).toEqual([]);
+  });
+  for (const width of [1440, 390, 360])
+    test(`a log of push-ups and planks is said in words at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await hevy(page, { list: [bare] });
+      await page.goto("/api/connect");
+      await expect(page.locator("h1")).toHaveText("Nothing to follow yet", { timeout: 20_000 });
+      const h = (await page.locator("h1").boundingBox())!;
+      expect(await page.locator("h1").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+      expect(h.x + h.width).toBeLessThanOrEqual(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    });
+  test("exercises without a name, or with an endless one, break nothing", async ({ page }) => {
+    const bad = clean(page), odd = structuredClone(raw.slice(0, 3)) as typeof raw;
+    for (const w of odd) { delete (w.exercises[0] as { title?: string }).title; w.exercises[1]!.title = "Overheadpress".repeat(7); }
+    await hevy(page, { list: odd });
+    await page.goto("/api/connect");
+    await expect(page.locator(".apphero h1")).toBeVisible({ timeout: 20_000 });
+    for (const at of ["#/", "#/today", "#/lifts"]) {
+      await page.goto(`/app${at}`);
+      await expect(page.locator("main")).toContainText(/Unnamed exercise|Overheadpress/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), at).toBeLessThanOrEqual(0);
+    }
+    expect(bad).toEqual([]);
+  });
+  test("a reload in the middle of the first reading goes on by itself", async ({ page }) => {
+    let slow = true;
+    const h = await hevy(page, { fail: (p) => (slow && p === "/v1/workouts" ? 429 : undefined) });
+    await page.goto("/api/connect");
+    await expect(page.locator("h1")).toHaveText("Loading the bar", { timeout: 20_000 });
+    await expect.poll(() => h.asked.includes("/v1/workouts")).toBe(true);
+    slow = false;
+    await page.reload();
+    await expect(page.locator(".apphero h1")).toBeVisible({ timeout: 20_000 });
   });
   test("no, too late and not open yet are said in words", async ({ page, context }) => {
     await hevy(page);

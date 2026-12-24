@@ -102,6 +102,13 @@ describe("equipment from a title", () => {
   it("leaves out lifts where less weight is harder", () => {
     expect(followable("Pull Up (Assisted)")).toBe(false);
     expect(followable("Barfiks (Destekli)")).toBe(false);
+    // The kinds Hevy really sends, and the ones its docs give to people's own exercises.
+    for (const type of ["weight_reps", "bodyweight_weighted", "bodyweight_reps", "reps_only"]) expect(followable("Pull Up", { type, equipment: "none" })).toBe(true);
+    for (const type of ["bodyweight_assisted", "bodyweight_assisted_reps", "duration", "distance_duration", "short_distance_weight", "steps_duration", "weight_duration"]) expect(followable("Pull Up", { type, equipment: "none" })).toBe(false);
+    expect(gearOf("Pull Up (Weighted)", { type: "bodyweight_weighted", equipment: "machine" })).toBe("other"); // a belt, not a stack
+    expect(gearOf("Deadlift (Band)", { type: "weight_reps", equipment: "resistance_band" })).toBe("other");
+    expect(gearOf("Rack Pull", { type: "weight_reps", equipment: "barbell" })).toBe("barbell");
+    expect(gearOf("Deadlift", { type: "weight_reps", equipment: "none" })).toBe("barbell");
   });
 });
 

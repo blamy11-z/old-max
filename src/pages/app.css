@@ -33,14 +33,14 @@
 
 .dayhead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 24px 60px; align-items: end; margin-bottom: 44px; }
 .dayhead .walk { margin: 0; }
-.workout { display: grid; gap: 44px; }
+.workout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; }
 .workout .day { padding: 26px 32px 30px; } .workout .day ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px clamp(28px, 3.4vw, 52px); } .workout .day li { border: 0; padding: 0; }
 .many { columns: 2; column-gap: clamp(40px, 5vw, 80px); } .many .one { break-inside: avoid; padding-bottom: 44px; } .setshead { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 26px; }
 .liftrow a { display: inline-flex; align-items: center; min-height: 44px; }
 .workout .day { min-height: 0; }
 .workout .day li:first-child b { font-size: clamp(27px, 2.3vw, 33px); }
 .liftrow { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 16px; min-height: 56px; }
-.liftrow a { font: 500 27px/1.15 Clash, sans-serif; letter-spacing: -.02em; text-decoration: none; }
+.liftrow a { overflow-wrap: anywhere; font: 500 27px/1.15 Clash, sans-serif; letter-spacing: -.02em; text-decoration: none; }
 .liftrow a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .aside { font-size: 15px; color: var(--dust); margin-top: 22px; }
 
@@ -74,7 +74,7 @@
 .door .huge { font-size: clamp(42px, 9vw, 140px); }
 .door .say p { font-size: 19px; }
 .door .ironbox { width: min(100%, 980px, 88svh); margin-block: clamp(4px, 1.6svh, 18px); transition: --plate .4s; }
-.blank .say p { max-width: 46ch; margin-inline: auto; text-wrap: balance; } .blank .acts { justify-content: center; }
+.blank .huge { white-space: normal; } .blank .say p { max-width: 46ch; margin-inline: auto; text-wrap: balance; } .blank .acts { justify-content: center; }
 .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 1328px; margin: 0 auto; }
 .doors > * { border-radius: 22px; padding: 24px 26px 26px; box-shadow: inset 0 0 0 1.5px var(--line); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .doors h2 { font-size: 25px; line-height: 1.15; letter-spacing: -.02em; } .doors p { color: var(--dust); margin-bottom: 14px; } .doors .btn { margin-top: auto; width: 100%; }
@@ -91,7 +91,7 @@
 }
 @media (max-width: 720px) {
   .top nav.main { position: fixed; left: 0; right: 0; bottom: 0; gap: 0; background: var(--iron); border-top: 1px solid var(--line); padding: 0 8px env(safe-area-inset-bottom); } .top nav.main a { display: grid; place-items: center; flex: 1; min-height: 58px; padding: 0; }
-  body:has(nav.main) .foot { padding-bottom: 92px; }
+  body:has(nav.main) .foot { padding-bottom: 92px; } .reps, .verdict { scroll-margin-bottom: 78px; }
   .menu .drop { width: min(330px, calc(100vw - 40px)); } .acts .btn { flex: 1 1 100%; }
   .table thead { display: none; } .table tr { display: grid; grid-template-columns: 1fr auto; padding: 14px 0; border-top: 1px solid var(--line); } .table tr:last-child { border-bottom: 1px solid var(--line); }
   .table td, .table tr:last-child td { border: 0; padding: 3px 0; } .table td[data-l]::before { content: attr(data-l) " "; color: var(--dust); } .table td { grid-column: 1 / -1; }

@@ -25,6 +25,7 @@ export const lately = (lift: Lift) => { const s = lift.sessions.at(-1)!, work = 
 /** What to do to the bar between two loads, one side. */
 function move(lift: Lift, from: number | null, to: number, unit: Unit): string {
   if (lift.gear === "dumbbell") return `${num(to)} ${unit} dumbbells`;
+  if (lift.gear === "other") return from === null ? `Use ${num(to)} ${unit}` : `${to > from ? "Up" : "Down"} to ${num(to)}`;
   if (lift.gear !== "barbell") return from === null ? `Set it to ${num(to)}` : `${to > from ? "Up" : "Down"} to ${num(to)}`;
   const now = plates(to, unit), short = now.rest ? `, makes ${num(to - now.rest)}` : "";
   if (to < kit(unit).bar) return "Lighter than your bar";
@@ -42,6 +43,9 @@ function said(v: Verdict, w: number, n: number, near: { below: number | null; ab
     case "first": return [`First time at ${num(w)}`, near.below && near.above ? `The nearest you have lifted are ${num(near.below)} and ${num(near.above)}.` : ""];
   }
 }
+
+/** An answer below the edge of the screen looks like no answer. Moves the page only as far as it has to. */
+const reveal = (e: HTMLElement) => e.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
 /** Standing in front of the bar: the way up to today's weight, one step at a time, then where the set stands. */
 export function rack(el: HTMLElement, o: RackOptions) {
@@ -112,9 +116,10 @@ export function rack(el: HTMLElement, o: RackOptions) {
     done = Math.min(done, way.rungs.length);
     const all = loads();
     q(".way h3").textContent = way.rungs.length ? `The way up to ${num(w)}` : `Straight to ${num(w)}`;
+    const old = way.rungs.filter((r) => r.max).length;
     const share = (r: { w: number }) => Math.round((r.w / w) * 100), after = way.rungs.slice(lift.gear === "barbell" ? 1 : 0);
     q(".src").textContent = way.from ? `Copied from ${dateLong(way.from.t)}, when you worked up to ${num(way.from.top)}.${way.fitted ? " Changed to fit your plates." : ""}`
-      : way.rungs.length ? `No warm-up near this weight in the last year of your log. These steps are ours: ${[lift.gear === "barbell" ? "the bar" : "", after.length > 1 ? `${share(after[0]!)}% to ${share(after.at(-1)!)}% of ${num(w)}` : after.length ? `${share(after[0]!)}% of ${num(w)}` : ""].filter(Boolean).join(", then ")}.` : "This is light enough to start with.";
+      : way.rungs.length ? `No warm-up near this weight in the last year of your log. These steps are ours: ${[lift.gear === "barbell" ? "the bar" : "", after.length > 1 ? `${share(after[0]!)}% to ${share(after.at(-1)!)}% of ${num(w)}` : after.length ? `${share(after[0]!)}% of ${num(w)}` : ""].filter(Boolean).join(", then ")}.${old ? ` ${old === 1 ? "One of them is an old max of yours" : `${old} of them are old maxes of yours`}.` : ""}` : "This is light enough to start with.";
     q(".way ol").classList.toggle("long", all.some((x) => num(x).length > 3));
     q(".way ol").innerHTML = all.map((x, i) => {
       const r = way.rungs[i];
@@ -151,10 +156,10 @@ export function rack(el: HTMLElement, o: RackOptions) {
   q(".pick").addEventListener("change", (e) => swap((e.target as HTMLSelectElement).value));
   q(".way ol").addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-step]"); if (b) go(+b.dataset.step!); });
   q(".met ul").addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-to]"); if (b) set(+b.dataset.to!); });
-  q(".reps").addEventListener("click", (e) => { const b = (e.target as Element).closest("button"); if (b?.className === "more") { more = true; count(); verdict(); q(".reps button:nth-child(12)").focus({ preventScroll: true }); } else if (b) { const n = +b.textContent!; got = got === n ? null : n; verdict(); } });
+  q(".reps").addEventListener("click", (e) => { const b = (e.target as Element).closest("button"); if (b?.className === "more") { more = true; count(); verdict(); q(".reps button:nth-child(12)").focus({ preventScroll: true }); } else if (b) { const n = +b.textContent!; got = got === n ? null : n; verdict(); if (got !== null) reveal(q(".verdict")); } });
   // The second tap of a double tap is not a second set.
   let tapped = -Infinity;
-  next.addEventListener("click", (e) => { if (e.timeStamp - tapped < 400) return; tapped = e.timeStamp; if (done < way.rungs.length) return go(done + 1); got = null; verdict(); go(0); });
+  next.addEventListener("click", (e) => { if (e.timeStamp - tapped < 400) return; tapped = e.timeStamp; if (done < way.rungs.length) { go(done + 1); if (done === way.rungs.length) reveal(q(".reps")); return; } got = null; verdict(); go(0); });
   input.addEventListener("input", wide);
   input.addEventListener("focus", () => input.select());
   // "1,000" is a thousand, "82,5" is eighty-two and a half.

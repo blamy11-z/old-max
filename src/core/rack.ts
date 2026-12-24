@@ -1,6 +1,6 @@
-import { isOld, type Lift, type Reign, single } from "./lives.ts";
+import { isOld, isWarm, type Lift, type Reign, single } from "./lives.ts";
 import type { Unit } from "./types.ts";
-import { daysBetween, loadable, plates } from "./units.ts";
+import { daysBetween, loadable, nextLoad, plates } from "./units.ts";
 
 /** Everything the page knows while somebody stands in front of the bar. */
 
@@ -28,12 +28,12 @@ export function neighbors(lift: Lift, w: number): { below: number | null; above:
 export interface Rung { w: number; reps: number; max: Reign | null }
 export interface WarmUp {
   rungs: Rung[];
-  /** The day it is copied from. Null when the log has no warm-ups for this lift and the steps are ours. */
+  /** The day it is copied from. Null when the log has no warm-up near this weight and the steps are ours. */
   from: { t: number; top: number } | null;
   /** A copied step was changed, because the plates of this gym can't make it. */
   fitted?: boolean;
 }
-const YEAR = 365, CLOSE = 0.12;
+const YEAR = 365, CLOSE = 0.12, NEAR = 0.05;
 
 /**
  * The way up to a weight: the lighter sets of the last day that went about this heavy.
@@ -47,12 +47,14 @@ export function warmUp(lift: Lift, target: number, unit: Unit): WarmUp {
     for (const x of lift.sessions[i]!.sets) if (x.role === "way" && x.w < target) by.set(x.w, x.reps);
     return [...by].sort((a, b) => a[0] - b[0]);
   };
-  let best: { i: number; off: number } | null = null;
+  let best: { i: number; off: number; full: boolean } | null = null;
   for (let i = end; i >= 0 && daysBetween(lift.sessions[i]!.t, now) <= YEAR; i--) {
     const off = Math.abs(lift.sessions[i]!.top - target) / target;
-    if (off > CLOSE || way(i).length < 2) continue;
-    // The same weight wins over a newer day with a different one.
-    if (!best || Math.round(off * 50) < Math.round(best.off * 50)) best = { i, off };
+    // A set nearly as heavy as the top one is work, not a warm-up.
+    if (off > CLOSE || !lift.sessions[i]!.sets.some((x) => isWarm(x) && x.w < target)) continue;
+    // The same weight wins over a newer day with a different one, and a warm-up in steps over a single set.
+    const full = way(i).length > 1, a = Math.round(off * 50), b = best && Math.round(best.off * 50);
+    if (!best || a < b! || (a === b && full && !best.full)) best = { i, off, full };
   }
   if (best) {
     const s = lift.sessions[best.i]!;
@@ -61,10 +63,22 @@ export function warmUp(lift: Lift, target: number, unit: Unit): WarmUp {
     if (fits.size) return { rungs: [...fits].map(([w, reps]) => dated(w, reps)), from: { t: s.t, top: s.top }, fitted: logged.some(([x]) => !fits.has(x)) };
   }
   const bar = lift.gear === "barbell" ? plates(target, unit).bar : 0, seen = new Set<number>(), rungs: Rung[] = [];
+  /** An old max close to where the step should be, or else the load with the fewest plates. */
+  const nice = (at: number) => {
+    const off = (w: number) => Math.abs(w - at), close = (w: number) => off(w) <= target * NEAR && w >= bar;
+    const old = lift.reigns.filter((r) => isOld(r, end) && close(r.w) && loadable(r.w, unit, lift.gear) === r.w).sort((a, b) => off(a.w) - off(b.w))[0];
+    if (old || lift.gear !== "barbell") return old?.w ?? loadable(at, unit, lift.gear);
+    let pick = loadable(at, unit, "barbell"), few = plates(pick, unit).side.length;
+    for (const by of [-1, 1] as const) for (let w = nextLoad(pick, unit, "barbell", by), was = pick; close(w) && w !== was; was = w, w = nextLoad(w, unit, "barbell", by)) {
+      const n = plates(w, unit).side.length;
+      if (n < few || (n === few && off(w) < off(pick))) { pick = w; few = n; }
+    }
+    return pick;
+  };
   // A barbell gets the usual ramp from the empty bar. Dumbbells and machines need two easy sets, not five.
   const plan: [number, number][] = lift.gear === "barbell" ? [[0, 10], [0.45, 8], [0.65, 5], [0.8, 3], [0.9, 1]] : [[0.5, 10], [0.75, 5]];
   for (const [share, reps] of plan) {
-    const w = share ? loadable(target * share, unit, lift.gear) : bar;
+    const w = share ? nice(target * share) : bar;
     if (w > 0 && w >= bar && w < target * 0.96 && !seen.has(w)) { seen.add(w); rungs.push(dated(w, reps)); }
   }
   return { rungs, from: null };

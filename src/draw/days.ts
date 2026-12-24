@@ -25,7 +25,7 @@ export function dayCard(el: HTMLElement, d: Day, unit: Unit, most = 3, head = tr
   el.className = `day ${kinds.includes("heaviest") ? "new" : kinds.includes("cooled") ? "cool" : ""}`;
   el.innerHTML = `${head ? `<p class="d"><span>${dateLong(d.t)}</span><span>${esc(d.title)}</span></p>` : ""}<ul>${d.lines.length
     ? d.lines.slice(0, most).map(({ c, lift }) => { const s = say(c, unit); return `<li><b>${s.big}</b><span>${esc(plain(lift.title))}. ${s.small}</span></li>`; }).join("")
-    : d.early ? `<li><b>Finding a starting weight</b><span>The first two days of a lift never count as a max. Old Max keeps score from the third.</span></li>`
+    : d.early ? `<li><b>Finding a starting weight</b><span>The first two days of a lift only set the starting point. Old Max keeps score from the third.</span></li>`
     : `<li><b>An ordinary day</b><span>No new max, no old one passed. Most of getting strong looks like this.</span></li>`}</ul>${d.lines.length > most ? `<p class="rest">And ${d.lines.length - most} smaller change${d.lines.length - most === 1 ? "" : "s"}.</p>` : ""}`;
 }
 

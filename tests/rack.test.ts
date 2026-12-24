@@ -22,11 +22,25 @@ describe("the way up", () => {
     expect(w.rungs.every((r) => r.w < 165)).toBe(true);
   });
   it("says so when there is nothing to copy", () => {
-    const w = warmUp(l, 185, "lb");
+    const w = warmUp(lift(day(0, [185, 1]), day(3, [185, 1])), 185, "lb");
     expect(w.from).toBeNull();
-    expect(w.rungs.map((r) => r.w)).toEqual([45, 85, 120, 150, 165]);
+    expect(w.rungs.map((r) => r.w)).toEqual([45, 85, 115, 145, 165]); // the fewest plates near 45, 65, 80 and 90%
     expect(w.rungs.every((r, i, a) => !i || r.w > a[i - 1]!.w)).toBe(true);
     expect(warmUp(l, 45, "lb").rungs).toEqual([]);
+  });
+  it("copies a warm-up of a single step too, but not a set that was nearly as heavy", () => {
+    const one = lift(day(0, [50, 10], [80, 5]), day(3, [50, 10], [80, 5]), day(6, [50, 10], [80, 5]));
+    expect(warmUp(one, 80, "lb")).toMatchObject({ from: { t: T0 + 6 * DAY, top: 80 }, rungs: [{ w: 50, reps: 10 }] });
+    const near = lift(day(0, [95, 5], [100, 5]), day(3, [95, 5], [100, 5]));
+    expect(warmUp(near, 100, "lb").from).toBeNull();
+    const both = lift(day(0, [65, 5], [85, 3], [100, 5]), day(3, [65, 5], [100, 5]));
+    expect(warmUp(both, 100, "lb").from!.t).toBe(T0); // at the same weight the fuller warm-up wins
+  });
+  it("steps on your old maxes when it has to make the way itself", () => {
+    const flat = lift(...[95, 115, 135, 155, 175, 185, 205].map((w, i) => day(i * 7, [w, 5])));
+    const w = warmUp(flat, 205, "lb");
+    expect(w.from).toBeNull();
+    expect(w.rungs.map((r) => [r.w, r.max?.w ?? null])).toEqual([[45, null], [95, null], [135, 135], [155, 155], [185, 185]]);
   });
   it("asks for two easy sets, not five, on a machine", () => {
     const curl = buildLifts([0, 3, 6].map((n) => ({ ...day(n), entries: [{ ex: "curl", title: "Leg Curl (Machine)", sets: [{ kg: toKg(100, "lb"), reps: 8, kind: "normal" as const, rpe: null }] }] })), "lb")[0]!;
