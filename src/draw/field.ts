@@ -23,6 +23,7 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
 
   const measure = () => {
     W = el.clientWidth; H = el.clientHeight; small = W < 720;
+    el.classList.toggle("small", small);
     L = 4; R = W - (small ? 62 : 196); T = 26; B = H - 42;
     // The heaviest one first, then the ones lifted most. Two labels never closer than a line of text.
     shown = [];

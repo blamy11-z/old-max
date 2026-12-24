@@ -26,7 +26,7 @@ export function story(el: HTMLElement, o: StoryOptions) {
   const { lift, w, unit } = o, ss = lift.sessions, a = axis(ss), reign = lift.reigns.find((r) => r.w === w), h = `h${o.level ?? 1}`;
   el.classList.add("story");
   el.innerHTML = `<div class="say"><p class="on"></p><${h} class="huge"><span class="nw">${num(w)} is</span> <span class="word nw"></span></${h}><p class="lead">${o.lead}</p></div>
-    <div class="ironbox" role="img" aria-label="${esc(`${num(w)} ${unit}: ${loadWords(w, unit, lift.gear)}`)}"></div>
+    <div class="ironbox" data-gear="${lift.gear}" role="img" aria-label="${esc(`${num(w)} ${unit}: ${loadWords(w, unit, lift.gear)}`)}"></div>
     <div class="time"><div class="track"><canvas aria-hidden="true"></canvas><input type="range" min="0" max="1000" step="1" aria-label="${esc(`Drag through every ${lift.title} day in the log`)}"><span class="knob" aria-hidden="true"></span></div>
     <div class="years"><span class="tall">Tall mark: a day with ${num(w)}</span></div></div>`;
   const q = <T extends Element>(s: string) => el.querySelector<T>(s)!;

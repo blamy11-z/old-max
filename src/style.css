@@ -48,7 +48,7 @@ h3 { font-size: 23px; line-height: 1.2; letter-spacing: -.015em; }
 .text { text-underline-offset: 5px; text-decoration-thickness: 1px; }
 
 .top { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 26px var(--pad); position: relative; z-index: 2; }
-.name { font: 500 23px/1 Clash, sans-serif; letter-spacing: -.01em; text-decoration: none; }
+.name { font: 500 23px/1 Clash, sans-serif; letter-spacing: -.01em; text-decoration: none; padding: 11px 0; }
 .top nav { display: flex; align-items: center; gap: 28px; }
 .top nav a:not(.btn) { text-decoration: none; padding: 12px 0; }
 .top nav a:not(.btn):hover { text-decoration: underline; text-underline-offset: 5px; }
@@ -109,6 +109,7 @@ h3 { font-size: 23px; line-height: 1.2; letter-spacing: -.015em; }
 .lanes b { font: 500 21px/1.1 Clash, sans-serif; letter-spacing: -.02em; color: var(--ink); min-width: 46px; }
 .lanes [aria-pressed=true] { color: var(--ink); }
 .lanes [aria-pressed=true] b { color: #ff7a45; }
+.field.small .lanes button { width: 56px; justify-content: flex-end; min-height: 27px; } .field.small .lanes b { font-size: 17px; min-width: 0; }
 .note { position: absolute; font-size: 15px; white-space: nowrap; pointer-events: none; background: var(--bg); padding: 0 6px 0 0; }
 .bio { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px 28px; align-items: center; margin-top: 28px; border-top: 1px solid var(--line); padding-top: 26px; }
 .bio .big { font-size: 84px; letter-spacing: -.04em; }
@@ -147,7 +148,7 @@ h3 { font-size: 23px; line-height: 1.2; letter-spacing: -.015em; }
   .years { height: 50px; } .years .tall { top: 25px; }
   .switch { display: flex; } .switch button { flex: 1; padding: 0 8px; }
   .day { padding: 22px 22px 26px; min-height: 380px; } .walk { grid-template-columns: 1fr 1fr; } .walk canvas { grid-column: 1 / -1; margin: 0; width: 100%; }
-  .field { height: 440px; } .lanes button { width: auto; min-height: 26px; } .lanes b { font-size: 17px; min-width: 0; }
+  .field { height: 440px; }
   .bio { grid-template-columns: 1fr; } .bio .big { font-size: 64px; } .bio dl { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

@@ -3,7 +3,7 @@ import { chapters } from "../src/core/chapters.ts";
 import { demoLog } from "../src/core/demo.ts";
 import { biography, buildLifts, coolDays, isOld, median, single, stories, wayUp } from "../src/core/lives.ts";
 import type { Workout } from "../src/core/types.ts";
-import { inUnit, plates, span, toKg } from "../src/core/units.ts";
+import { followable, gearOf, inUnit, plates, span, toKg } from "../src/core/units.ts";
 
 const DAY = 86_400_000, T0 = new Date(2026, 0, 5, 18).getTime();
 /** day(3, [135, 5], [185, 1]) is a bench session three days in. */
@@ -73,6 +73,27 @@ describe("what counts as a lift", () => {
     w.entries.push(day(0, [115, 3]).entries[0]!);
     expect(buildLifts([w], "lb")[0]!.sessions).toHaveLength(1);
     expect(buildLifts([w], "lb")[0]!.sessions[0]!.top).toBe(115);
+  });
+});
+
+describe("the story a log opens with", () => {
+  it("takes the max that lasted over a heavier one that was a stop on the way", () => {
+    const l = lift(day(0, [95, 5]), day(3, [115, 5]), day(7, [135, 1]), day(30, [185, 1]), day(33, [225, 1]), day(60, [245, 1]), day(70, [135, 3], [185, 3], [250, 1]));
+    expect(stories([l])[0]).toMatchObject({ rank: 3, reign: { w: 135 } });
+  });
+});
+
+describe("equipment from a title", () => {
+  it("reads the words Hevy uses in an export", () => {
+    const g = (t: string) => gearOf(t);
+    expect(["Bench Press (Barbell)", "EZ Bar Biceps Curl", "T Bar Row", "Panca Piana (Bilanciere)"].map(g)).toEqual(Array(4).fill("barbell"));
+    expect(["Seated Cable Row - Bar Grip", "Cable Crunch", "Lat Pulldown (Macchina)", "Bacak Presi (Makine)", "Squat (Smith Machine)"].map(g)).toEqual(Array(5).fill("stack"));
+    expect(["Dumbbell Row", "Hammer Curl (Dambıl)", "Curl (Manubrio)"].map(g)).toEqual(Array(3).fill("dumbbell"));
+    expect(g("Goblet Squat")).toBe("other");
+  });
+  it("leaves out lifts where less weight is harder", () => {
+    expect(followable("Pull Up (Assisted)")).toBe(false);
+    expect(followable("Barfiks (Destekli)")).toBe(false);
   });
 });
 

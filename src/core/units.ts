@@ -32,16 +32,21 @@ export function plates(weight: number, unit: Unit): Load {
   return { bar, side, rest: Math.max(0, Math.round(left * 200) / 100) };
 }
 
+/** An export file has no equipment column, only the title, and Hevy translates titles into the language of the app. */
+const IN_TITLE: [Gear, RegExp][] = [
+  ["dumbbell", /dumbbell|dambıl|manubri|mancuern|kurzhantel|halt[eè]re/i],
+  ["kettlebell", /kettlebell|girya|pesa rusa/i],
+  ["stack", /machine|cable|smith|lever\b|macchin|makine|m[aá]quina|maschine|\bcavo|\bcavi\b|polea|polia|kablo|kabel|pulldown|pushdown|pressdown|leg press|hack squat|pec deck|face pull|leg (extension|curl)|crossover/i],
+  ["barbell", /barbell|deadlift|\bbar\b|bilanciere|langhantel|\bbarra\b|\bbarre\b|\bhalter\b/i],
+];
 export function gearOf(title: string, t?: TemplateInfo): Gear {
   const e = t?.equipment ?? "";
-  if (/smith|\((machine|cable)|pulldown|pushdown|leg press|hack squat/i.test(title) || e === "machine") return "stack";
-  if (/dumbbell/i.test(title) || e === "dumbbell") return "dumbbell";
-  if (/kettlebell/i.test(title) || e === "kettlebell") return "kettlebell";
-  if (/barbell|deadlift|\bbar\b/i.test(title) || e === "barbell") return "barbell";
-  return "other";
+  if (/smith/i.test(title) || e === "machine") return "stack";
+  if (e === "dumbbell" || e === "kettlebell" || e === "barbell") return e;
+  return IN_TITLE.find(([, words]) => words.test(title))?.[0] ?? "other";
 }
 
-const LESS_IS_HARDER = /assisted/i;
+const LESS_IS_HARDER = /assisted|destekli|assistit|asistid|assistid|unterst[uü]tzt|assisté/i;
 /** Assisted lifts count backwards, and time or distance has no weight to follow. */
 export function followable(title: string, t?: TemplateInfo): boolean {
   if (t && !/^(weight_reps|weight_only|bodyweight_weighted|reps_only|weighted_bodyweight|custom)?$/.test(t.type)) return false;

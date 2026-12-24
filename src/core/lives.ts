@@ -171,9 +171,11 @@ export interface Story {
   now: Session;
   set: LiftSet;
   score: number;
+  /** 3: a max for two weeks or more that is a warm-up now. 2: a short one. 1 and 0: still a work set. */
+  rank: number;
 }
 
-const FRESH = 120;
+const FRESH = 120, LASTED = 14;
 /** Lifts with an old max you now pass on the way up, best story first. Each lift tells the heaviest weight that has become a warm-up. */
 export function stories(lifts: Lift[]): Story[] {
   const end = Math.max(0, ...lifts.map((l) => l.sessions.at(-1)?.t ?? 0));
@@ -191,12 +193,14 @@ export function stories(lifts: Lift[]): Story[] {
         const heatThen = reign.w / then.best;
         const score = (heatThen - set.heat) * 100 + (reign.reps <= 1 ? 14 : reign.reps <= 3 ? 9 : reign.reps <= 5 ? 4 : 0)
           + (lift.gear === "barbell" ? 10 : 0) + Math.min(daysBetween(then.t, now.t), 730) / 60 + Math.max(0, Math.min(set.reps - reign.reps, 8));
-        const warm = set.heat < WARM, had: Story | null = bestOfLift, hadWarm = !!had && had.set.heat < WARM;
-        if (!had || (warm && !hadWarm) || (warm === hadWarm && (warm ? reign.w > had.reign.w : score > had.score))) bestOfLift = { lift, reign, then, now, set, score };
+        // The best story is a real max that lasted, and is a warm-up now. Three days on top is a stop on the way.
+        const lasted = daysBetween(then.t, lift.sessions[reign.until]!.t) >= LASTED, rank = (set.heat < WARM ? 2 : 0) + (lasted ? 1 : 0);
+        const had = bestOfLift as Story | null;
+        if (!had || rank > had.rank || (rank === had.rank && (rank >= 2 ? reign.w > had.reign.w : score > had.score))) bestOfLift = { lift, reign, then, now, set, score, rank };
         break;
       }
     }
     if (bestOfLift) out.push(bestOfLift);
   }
-  return out.sort((a, b) => b.score - a.score);
+  return out.sort((a, b) => b.rank - a.rank || b.score - a.score);
 }

@@ -15,7 +15,7 @@ import { forget, load, save } from "../hevy/store.ts";
 import { esc, facts, plain } from "../words.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const view = $("view"), bar = $("bar"), status = $("status");
+const view = $("view"), bar = $("bar"), status = $("status"), notice = $("strip");
 const UNIT = "old-max-unit";
 const FRESH_FOR = 10 * 60_000;
 
@@ -184,10 +184,10 @@ function hero(box: HTMLElement, lift: Lift, start: number, others: number[], mor
     const r = lift.reigns.find((x) => x.w === w);
     const lead = r && r.until === null ? `${name}. Nothing heavier in your log so far.`
       : r && isOld(r, end) ? `${name}. It was the most you could lift for ${span(Math.max(1, daysBetween(lift.sessions[r.from]!.t, lift.sessions[r.until!]!.t)))}. Drag to watch it get lighter.` : `${name}. Drag through every day you lifted it.`;
-    now = story(stage, { lift, w, unit, page: [box, bar], level: 1, play, lead, tag: log?.source === "sample" ? "Sample log." : undefined });
+    now = story(stage, { lift, w, unit, page: [box, bar, notice], level: 1, play, lead, tag: log?.source === "sample" ? "Sample log." : undefined });
     box.querySelectorAll<HTMLButtonElement>("[data-w]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.w! === w)));
   };
-  stops.push(() => { now?.end(); ["--bg", "--ink", "--plate"].forEach((p) => bar.style.removeProperty(p)); });
+  stops.push(() => { now?.end(); ["--bg", "--ink", "--plate"].forEach((p) => [bar, notice].forEach((e) => e.style.removeProperty(p))); });
   box.querySelector(".chain")?.addEventListener("click", (e) => { const v = (e.target as HTMLElement).dataset.w; if (v) show(+v, true); });
   save.addEventListener("click", () => void savePicture(save, lift, w));
   show(start, true);
