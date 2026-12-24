@@ -91,10 +91,12 @@ export class Lost extends Error {}
 export class Refused extends Error {}
 /** Hevy answers 400 or 401 to a spent token. Anything else is trouble on the way, and the sign-in stays. */
 export async function trade(env: Ready, form: Record<string, string>): Promise<Tokens> {
+  // Windows can slip a byte order mark in front of a piped secret. trim() takes that off too.
+  const client_id = env.HEVY_CLIENT_ID.trim(), client_secret = env.HEVY_CLIENT_SECRET.trim();
   const r = await fetch(`${hevy(env)}/api/token`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
-    body: new URLSearchParams({ ...form, client_id: env.HEVY_CLIENT_ID, client_secret: env.HEVY_CLIENT_SECRET }).toString(),
+    body: new URLSearchParams({ ...form, client_id, client_secret }).toString(),
     signal: AbortSignal.timeout(12_000),
   });
   if (r.status === 400 || r.status === 401) {

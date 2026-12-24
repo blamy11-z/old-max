@@ -51,6 +51,11 @@ describe("signing in", () => {
     expect(set.join()).not.toMatch(/\ba2\b|\br2\b/);
     expect(String(f.mock.calls[0]![1]!.body)).toContain("grant_type=authorization_code");
   });
+  it("sends the secret clean, even if a byte order mark was pasted along with it", async () => {
+    const f = hevy(200, FRESH);
+    await call(callback, "/api/callback?code=c&state=s", { jar: `${STATE}=s` }, { ...env, HEVY_CLIENT_SECRET: "\uFEFFclient-secret\r\n" });
+    expect(new URLSearchParams(String(f.mock.calls[0]![1]!.body)).get("client_secret")).toBe("client-secret");
+  });
   it("doesn't blame the visitor when Hevy turns the site's own key away", async () => {
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
     hevy(401, { error: "invalid_client", error_description: "Invalid client credentials" });
