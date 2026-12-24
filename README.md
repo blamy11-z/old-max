@@ -71,7 +71,7 @@ The page asks `api.hevyapp.com` for your workouts itself and keeps them in Index
 npm install
 npm run dev      # the site at localhost:4517, sample log and export files work
 npm test         # 73 unit tests
-npm run e2e      # 34 browser tests of the built site with a pretend Hevy, after npm run build
+npm run e2e      # 35 browser tests of the built site with a pretend Hevy, after npm run build
 ```
 
 To connect real accounts, register an app at [developers.hevy.com](https://developers.hevy.com) with the redirect `https://<your site>/api/callback`, deploy to Cloudflare Pages and set `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET` and a random `SESSION_KEY` as secrets.

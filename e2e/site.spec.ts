@@ -300,6 +300,12 @@ test.describe("sign-in", () => {
       expect(h.x + h.width).toBeLessThanOrEqual(width);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     });
+  test("every lift button shows its whole name on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/app?log=sample#/today");
+    await expect(page.locator(".pick button.chip").first()).toBeVisible();
+    expect(await page.locator(".pick button.chip").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+  });
   test("exercises without a name, or with an endless one, break nothing", async ({ page }) => {
     const bad = clean(page), odd = structuredClone(raw.slice(0, 3)) as typeof raw;
     for (const w of odd) { delete (w.exercises[0] as { title?: string }).title; w.exercises[1]!.title = "Overheadpress".repeat(7); }
