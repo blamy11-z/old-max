@@ -39,6 +39,9 @@ export function say(c: Chapter, unit: Unit): Line {
   }
 }
 
+/** The same words about somebody else: the sample log is Walt's. */
+export const his = (s: string) => s.replace(/\bYour\b/g, "His").replace(/\byour\b/g, "his");
+
 /** What the chart says about the spot under the pointer. */
 export const pointed = (s: { w: number; t: number; heat: number }) => `${dateLong(s.t)}: ${num(s.w)} was ${Math.round(s.heat * 100)}% of the best that day.`;
 

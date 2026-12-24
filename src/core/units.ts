@@ -68,6 +68,17 @@ export function loadable(w: number, unit: Unit, gear: Gear): number {
   return bar;
 }
 
+/** The next weight up or down that your plates, pins or dumbbells can make. */
+export function nextLoad(w: number, unit: Unit, gear: Gear, by: 1 | -1): number {
+  if (gear !== "barbell") { const s = unit === "lb" ? 5 : 2.5; return Math.max(s, by > 0 ? (Math.floor(w / s + 1e-6) + 1) * s : (Math.ceil(w / s - 1e-6) - 1) * s); }
+  const { bar, plates: own } = mine[unit], at = ((w - bar) / 2) * E;
+  if (by < 0 ? at <= 0 : at < 0) return by < 0 ? w : bar;
+  let n = by > 0 ? Math.floor(at + 1e-6) + 1 : Math.ceil(at - 1e-6) - 1;
+  const p = pile(Math.max(0, n) + Math.ceil(Math.max(...own) * E), own);
+  while (n > 0 && n <= LIMIT * E && p.size[n] === Infinity) n += by;
+  return n > LIMIT * E ? w : bar + (2 * n) / E;
+}
+
 /** An export file has no equipment column, only the title, and Hevy translates titles into the language of the app. */
 const IN_TITLE: [Gear, RegExp][] = [
   ["dumbbell", /dumbbell|dambıl|manubri|mancuern|kurzhantel|halt[eè]re/i],

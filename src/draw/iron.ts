@@ -80,7 +80,7 @@ export function iron(w: number, look: Look): string {
   const big = !!look.big;
   const inside = look.gear === "barbell" ? barbell(w, look.unit, wide, big, look.side) : look.gear === "dumbbell" ? dumbbell(w, look.unit, wide, big)
     : look.gear === "stack" ? stack(w, look.top ?? w, wide) : look.gear === "kettlebell" ? kettlebell(w, look.unit, wide, big) : disc(w, wide);
-  return `<svg class="iron" viewBox="0 ${-HALF} ${wide} ${HALF * 2}" aria-hidden="true"><defs><pattern id="${grip}" width="8" height="25" patternUnits="userSpaceOnUse" y="-12.5"><path d="M0 0L8 25M8 0L0 25" stroke="var(--bg)" stroke-width="2.6" opacity=".5"/></pattern>${big ? `<linearGradient id="${shade}" x2="0" y2="1"><stop offset=".3" stop-opacity="0"/><stop offset="1" stop-opacity=".42"/></linearGradient>` : ""}</defs><g fill="var(--plate)">${inside.replaceAll("#knurl", `#${grip}`).replaceAll("#shade", `#${shade}`)}</g></svg>`;
+  return `<svg class="iron" viewBox="0 ${-HALF} ${wide} ${HALF * 2}" aria-hidden="true"><defs><pattern id="${grip}" width="8" height="25" patternUnits="userSpaceOnUse" y="-12.5"><path d="M0 0L8 25M8 0L0 25" stroke="var(--bg)" stroke-width="2.6" opacity=".5"/></pattern>${big ? `<linearGradient id="${shade}" x2="0" y2="1"><stop offset=".35" stop-opacity="0"/><stop offset="1" stop-opacity=".32"/></linearGradient>` : ""}</defs><g fill="var(--plate)">${inside.replaceAll("#knurl", `#${grip}`).replaceAll("#shade", `#${shade}`)}</g></svg>`;
 }
 
 /** What a person would say is on the bar. */

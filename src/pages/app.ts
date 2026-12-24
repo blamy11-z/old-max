@@ -133,7 +133,7 @@ function chrome() {
   if (!log) { html(bar, `<a class="name" href="/">Old Max</a><nav aria-label="Main"><a class="text" href="/">What is this?</a></nav>`); return; }
   const mine = log.source !== "sample", first = all[0], from = first ? ` since ${dateLong(first.t)}` : "";
   const who = log.source === "sample" ? `${DEMO_NAME}'s sample log` : log.source === "file" ? "Your export file" : log.name ? `${log.name}'s log` : "Your log";
-  html(bar, `<a class="name" href="/">Old Max</a><nav class="main" aria-label="Main"><a href="#/today">Today</a><a href="#/">Workouts</a><a href="#/lifts">Lifts</a></nav>
+  html(bar, `<a class="name" href="/">Old Max</a><nav class="main" aria-label="Main" data-overlap-ok><a href="#/today">Today</a><a href="#/">Workouts</a><a href="#/lifts">Lifts</a></nav>
     <details class="menu"><summary>${esc(who)}</summary><div class="drop"><p>${many(all.length, "workout")}${from}. ${log.source === "hevy" ? `Read from Hevy on ${new Date(log.synced).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : log.source === "file" ? `Opened on ${dateLong(log.synced)}. It stays in this browser.` : "Walt is made up. His numbers follow a normal three-year program."}</p>
     <div id="units"></div><a class="gym" href="#/gym">My gym <span>${num(kit(unit).bar)} ${unit} bar, ${kit(unit).plates.length} plate sizes</span></a><div class="do" style="display:grid;gap:8px">${log.source === "hevy" ? `<button class="btn" data-do="read" type="button">Read Hevy again</button>` : log.source === "file" ? `<button class="btn" data-do="file" type="button">Open a newer file</button>` : `<a class="btn" href="/app">Open my own log</a>`}${mine ? `<button class="btn line" data-do="ask" type="button">${isLinked() ? "Disconnect and delete" : "Delete this log"}</button>` : ""}</div></div></details>`);
   const menu = find<HTMLDetailsElement>("details", bar), units = $("units"), box = find(".do", bar);
@@ -305,13 +305,18 @@ function one(lift: Lift) {
 }
 
 const toRack = (lift: Lift, w: number, done = 0) => `#/today/${encodeURIComponent(lift.ex)}/${w}${done ? `/${done}` : ""}`;
+/** Where the last warm-up stopped, so that a look at another page does not start it over. */
+let stop: { ex: string; w: number; done: number; unit: Unit; at: number } | null = null;
+const HOURS = 3 * 3_600_000;
 /** The page for the gym: what to put on the bar next. Its state lives in the address, so a locked phone comes back to the same step. */
 function today(lift: Lift | undefined, w: number, done: number) {
   title("Today");
+  const again = !lift && stop && stop.unit === unit && Date.now() - stop.at < HOURS ? lifts.find((l) => l.ex === stop!.ex) : undefined;
+  if (again) { lift = again; w = stop!.w; done = stop!.done; history.replaceState(null, "", toRack(lift, w, done)); }
   // Lifts trained lately come first. The weight starts from the heaviest set of the last time.
   const list = [...lifts].sort((a, b) => b.sessions.at(-1)!.t - a.sessions.at(-1)!.t || b.sessions.length - a.sessions.length), first = lift ?? list[0]!;
   html(view, `<section class="page"><div class="wrap"><h1 class="sr">Today</h1><div class="rackbox"></div><p class="aside">Old Max can only read, so log the set in Hevy as usual. Wrong bar or plates? <a class="text" href="#/gym">Change them in My gym</a>.</p></div></section>`);
-  stops.push(rack(find(".rackbox"), { lifts: list, lift: first, w: w > 0 && w <= 2000 ? w : lately(first), unit, done, changed: (l, x, d) => history.replaceState(null, "", toRack(l, x, d)) }).end);
+  stops.push(rack(find(".rackbox"), { lifts: list, lift: first, w: w > 0 && w <= 2000 ? w : lately(first), unit, done, changed: (l, x, d) => { stop = { ex: l.ex, w: x, done: d, unit, at: Date.now() }; history.replaceState(null, "", toRack(l, x, d)); } }).end);
   // The screen stays on while the page is open. Not every phone allows it.
   let lock: { release: () => Promise<void> } | null = null, gone = false;
   const wake = () => { if (document.visibilityState === "visible" && !gone) void navigator.wakeLock?.request("screen").then((l) => { if (gone) void l.release(); else lock = l; }, () => {}); };
@@ -321,7 +326,7 @@ function today(lift: Lift | undefined, w: number, done: number) {
 function gymPage() {
   title("My gym");
   const k = kit(unit), warm = Math.round(warmLine() * 100);
-  html(view, `<section class="page"><div class="wrap"><h1>My gym</h1><p class="lead2">Every bar on the site is drawn and counted with these.</p>
+  html(view, `<section class="page"><div class="wrap"><h1>My gym</h1><p class="lead2">Every bar in the log is drawn with these, and every warm-up is counted with them.</p>
     <div class="gymbar"><div class="ironbox"></div><p class="small"></p></div>
     <div class="gymset"><div><h2>The bar</h2><div class="pick" data-set="bar">${BARS[unit].map((b) => `<button type="button" class="chip" data-v="${b}" aria-pressed="${b === k.bar}">${num(b)}</button>`).join("")}</div></div>
     <div><h2>Plates you can use</h2><div class="pick" data-set="plate">${PLATES[unit].map((p) => `<button type="button" class="chip" data-v="${p}" aria-pressed="${k.plates.includes(p)}">${num(p)}</button>`).join("")}</div></div>

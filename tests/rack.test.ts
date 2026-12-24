@@ -3,7 +3,7 @@ import { demoLog } from "../src/core/demo.ts";
 import { buildLifts, type Lift, setWarmLine, WARM, biography } from "../src/core/lives.ts";
 import { change, judge, meetings, neighbors, warmUp } from "../src/core/rack.ts";
 import type { Workout } from "../src/core/types.ts";
-import { loadable, plates, setKit, toKg } from "../src/core/units.ts";
+import { loadable, nextLoad, plates, setKit, toKg } from "../src/core/units.ts";
 
 const T0 = Date.UTC(2026, 0, 5, 18), DAY = 86_400_000;
 const day = (n: number, ...sets: [number, number][]): Workout => ({ id: `d${n}`, title: "Push", t: T0 + n * DAY, entries: [{ ex: "bench", title: "Bench Press (Barbell)", sets: sets.map(([w, reps]) => ({ kg: toKg(w, "lb"), reps, kind: "normal", rpe: null })) }] });
@@ -63,6 +63,34 @@ describe("the set just done", () => {
 });
 
 describe("your own gym", () => {
+  const l = lift(day(0, [95, 5]), day(3, [115, 5]), day(7, [95, 8], [135, 8], [185, 3], [225, 1]));
+  it("moves a copied step to a load your plates can make, and says it did", () => {
+    expect(warmUp(l, 225, "lb")).toMatchObject({ fitted: false, rungs: [{ w: 95 }, { w: 135 }, { w: 185 }] });
+    setKit("lb", { bar: 45, plates: [45] });
+    expect(warmUp(l, 225, "lb")).toMatchObject({ fitted: true, from: { top: 225 }, rungs: [{ w: 135, reps: 8 }] });
+    for (const k of [{ bar: 33, plates: [45, 25, 10, 5, 2.5] }, { bar: 55, plates: [45, 10] }]) {
+      setKit("lb", k);
+      const { rungs } = warmUp(l, 225, "lb");
+      expect(rungs.length).toBeGreaterThan(0);
+      expect(rungs.every((r, i) => plates(r.w, "lb").rest === 0 && r.w >= k.bar && r.w < 225 && (!i || r.w > rungs[i - 1]!.w))).toBe(true);
+    }
+  });
+  it("goes up and down only by loads that exist", () => {
+    setKit("lb", { bar: 45, plates: [45, 25, 10, 5] });
+    expect([nextLoad(245, "lb", "barbell", 1), nextLoad(245, "lb", "barbell", -1), nextLoad(247, "lb", "barbell", 1)]).toEqual([255, 235, 255]);
+    setKit("lb", { bar: 33, plates: [45, 10] });
+    let w = 33;
+    for (let i = 0; i < 40; i++) { const up = nextLoad(w, "lb", "barbell", 1); expect(up).toBeGreaterThan(w); expect(plates(up, "lb").rest).toBe(0); expect(nextLoad(up, "lb", "barbell", -1)).toBe(w); w = up; }
+  });
+  it("stops at the empty bar", () => {
+    expect(nextLoad(45, "lb", "barbell", -1)).toBe(45);
+    expect(nextLoad(50, "lb", "barbell", -1)).toBe(45);
+    expect(nextLoad(30, "lb", "barbell", 1)).toBe(45);
+    expect(nextLoad(30, "lb", "barbell", -1)).toBe(30);
+  });
+  it("goes by five pounds on dumbbells and machines", () => {
+    expect([nextLoad(50, "lb", "dumbbell", 1), nextLoad(52, "lb", "stack", -1), nextLoad(5, "lb", "dumbbell", -1), nextLoad(20, "kg", "stack", 1)]).toEqual([55, 50, 5, 22.5]);
+  });
   it("finds a pile even when the biggest plate first would get stuck", () => {
     setKit("lb", { bar: 45, plates: [35, 25] });
     expect(plates(145, "lb")).toEqual({ bar: 45, side: [25, 25], rest: 0 });

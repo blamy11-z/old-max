@@ -4,32 +4,26 @@ import { dateLong, daysBetween, num, span } from "../core/units.ts";
 import { dayCard, days, strip } from "../draw/days.ts";
 import { field } from "../draw/field.ts";
 import { iron } from "../draw/iron.ts";
-import { ladder, oldOnes, thenNow } from "../draw/ladder.ts";
 import { rack } from "../draw/rack.ts";
 import { story } from "../draw/story.ts";
-import { facts, pointed } from "../words.ts";
+import { facts, his, pointed } from "../words.ts";
 import measured from "../../results/logs.json";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const log = demoLog(), unit = "lb" as const, lifts = buildLifts(log, unit), bench = lifts.find((l) => l.ex === "bench")!, end = bench.sessions.length - 1;
-const COUNT = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+const log = demoLog(), unit = "lb" as const, lifts = buildLifts(log, unit), bench = lifts.find((l) => l.ex === "bench")!;
 
-story($("story"), { lift: bench, w: 185, unit, page: [$("top")], tag: "Bench press,", who: "Walt", play: true, title: $("story").querySelector("h1")!.innerHTML, lead: $("story").querySelector(".lead")!.innerHTML, acts: $("story").querySelector(".acts")!.outerHTML });
+story($("story"), { lift: bench, w: 185, unit, page: [$("top")], tag: "Sample log, bench.", who: "Walt", play: true, title: $("story").querySelector("h1")!.innerHTML, lead: $("story").querySelector(".lead")!.innerHTML, acts: $("story").querySelector(".acts")!.outerHTML });
 
 rack($("rack"), { lifts: [...lifts].sort((a, b) => b.sessions.at(-1)!.t - a.sessions.at(-1)!.t || b.sessions.length - a.sessions.length), lift: bench, w: 225, unit });
 
-$("n-sets").textContent = COUNT[bench.sessions[end]!.sets.length]!;
 $("n-max").textContent = String(bench.reigns.filter((r) => !r.start).length);
-$("n-old").textContent = COUNT[oldOnes(bench, end)]!;
-const rungs = ladder($("ladder"), { lift: bench, i: end, unit });
-thenNow($("switch"), "On Dec 22", rungs.show);
 
 const bio = (w: number) => {
   $("bio-w").textContent = num(w);
-  $("bio").innerHTML = facts(bench, biography(bench, w)!).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  $("bio").innerHTML = facts(bench, biography(bench, w)!).map(([k, v]) => `<div><dt>${his(k)}</dt><dd>${his(v)}</dd></div>`).join("");
 };
 const note = $("summer-note"), color = note.textContent!;
-const chart = field($("chart"), { lift: bench, unit, sel: 185, pick: (w) => { bio(w); note.textContent = color; }, point: (s) => { note.textContent = s ? pointed(s) : color; } });
+const chart = field($("chart"), { lift: bench, unit, sel: 185, his: true, pick: (w) => { bio(w); note.textContent = color; }, point: (s) => { note.textContent = s ? pointed(s) : color; } });
 bio(185);
 $("play").addEventListener("click", () => { note.textContent = color; chart.play(); });
 $("summer").addEventListener("click", () => {

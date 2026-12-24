@@ -22,34 +22,25 @@
 <body>
 <a class="skip" href="#today">Skip to today's warm-up</a>
 <div class="hero heated" id="top" style="--bg:#7d3219;--plate:#fb8b47">
-  <header class="top"><a class="name" href="#top">Old Max</a><nav aria-label="Main"><a href="#today">Today's warm-up</a><a href="#field">Three years</a><a href="#count">Other lifters</a><a class="stay" href="#stays">Privacy</a></nav></header>
-  <main id="story"><div class="say"><h1 class="claim"><span>Your old max is</span> <span>your warm-up now.</span></h1><p class="lead">Old Max reads your Hevy log and remembers when every weight was the most you had ever lifted. Then it builds today's warm-up out of them.</p><div class="acts"><a class="btn go" href="/app">Open my Hevy log</a><a class="btn line" href="/app?log=sample">Try Walt's log</a></div></div></main>
+  <header class="top"><a class="name" href="#top">Old Max</a><nav aria-label="Main"><a href="#today">Today's warm-up</a><a href="#field">Three years</a><a class="stay" href="#stays">Privacy</a><a href="#count">Other lifters</a></nav></header>
+  <main id="story"><div class="say"><h1 class="claim"><span>Your old max is</span> <span>your warm-up now.</span></h1><p class="lead">Old Max reads your Hevy workout log and remembers when every weight was the most you had ever lifted. Then it builds today's warm-up out of them.</p><div class="acts"><a class="btn go" href="/app">Open my Hevy log</a><a class="btn line" href="/app?log=sample">Try a sample log</a></div></div></main>
 </div>
 
 <section class="section" id="today">
   <div class="wrap">
     <div class="head"><h2>Say what you lift today. <span>Get the way up to it.</span></h2>
-      <p class="lead2">Old Max copies the last warm-up you logged near that weight and tells you which plates to change. Nothing logged? It suggests one and says so. Try it on Walt's log.</p></div>
+      <p class="lead2">Old Max copies your own warm-up from the day you lifted closest to that weight and tells you which plates to change. Nothing logged? It suggests one and says so. Try it on Walt's log.</p></div>
     <div id="rack"></div>
-  </div>
-</section>
-
-<section class="section" id="tuesday">
-  <div class="wrap">
-    <div class="head"><h2><i id="n-sets">Six</i> sets on Tuesday. <span><i id="n-old">Five</i> used to be the max.</span></h2>
-      <p class="lead2">Walt is our sample lifter. On Dec 22 he benched 245 for the first time. Old Max put a date next to every other weight on the bar: the day it was the most he had ever pressed.</p></div>
-    <div class="bar-head"><p><b>Bench press</b> <span class="small">Dec 22, 2026, pounds</span></p><div id="switch"></div></div>
-    <div id="ladder"></div>
   </div>
 </section>
 
 <section class="section deep" id="field">
   <div class="wrap">
     <div class="over"><div class="head"><h2>Feeling stuck? <span>Look below the top.</span></h2>
-      <p class="lead2">Walt set a new bench max <i id="n-max">12</i> times in three years. Under the top, every old one kept getting lighter. Orange is close to his best that day, gray is far below it.</p></div>
+      <p class="lead2">Walt, our sample lifter, set a new bench max <i id="n-max">12</i> times in three years. Under the top, the old ones kept getting lighter. A break warms them up again.</p></div>
     <div id="chart"></div></div>
     <div class="bio"><p class="big" id="bio-w"></p><dl id="bio"></dl></div>
-    <div class="acts"><button class="btn" id="play" type="button">Play three years</button><button class="btn line" id="summer" type="button">Show the summer he stopped</button><p class="small" id="summer-note" aria-live="polite">His best is an estimate of one rep from the last twelve weeks of sets.</p></div>
+    <div class="acts"><button class="btn" id="play" type="button">Play three years</button><button class="btn line" id="summer" type="button">Why some glow twice</button><p class="small" id="summer-note" aria-live="polite">His best is an estimate of one rep from the last twelve weeks of sets.</p></div>
   </div>
 </section>
 
@@ -58,24 +49,7 @@
     <div><h2>After a workout it says what changed. <span>Or that nothing did.</span></h2>
       <p class="lead2">A new max is rare. A weight that got lighter is not. And when a workout was just a workout, Old Max says so.</p></div>
     <div><div class="day" id="day" aria-live="polite"></div>
-      <div class="walk"><button class="btn line" id="prev" type="button">Earlier</button><button class="btn line" id="next" type="button">Later</button><canvas id="days" aria-hidden="true"></canvas></div></div>
-  </div>
-</section>
-
-<section class="section rust people" id="count">
-  <div class="wrap">
-    <h2>{{peopleWithCooledMax}} of {{people}} lifters <span>already warm up with an old max.</span></h2>
-    <div class="discs" id="discs" role="img" aria-label="{{people}} plates, {{peopleWithCooledMax}} of them orange"></div>
-    <div class="tally"><p class="lead2">Before building this we checked that it happens to other people. {{people}} lifters keep their training logs in public on GitHub. We ran Old Max over all {{sets}} sets.</p>
-      <p class="half"><b>{{medianDays}} days</b><span>is the middle wait from max to warm-up. {{cooledMaxes}} of {{oldMaxes}} old maxes have got there so far.</span></p>
-      <p class="small">Warm-up means a heavier set followed that day and the weight was under 80% of the lifter's best. Measured {{measured}} with the code this site runs. {{hevyFiles}} logs are Hevy exports, the rest come from Strong. People who publish their logs are keener than most, so yours may be slower.</p></div>
-    <div class="limits"><h3>What it can't tell you</h3>
-      <dl class="cant">
-        <div><dt>How it felt</dt><dd>Color is the weight next to your best that day, nothing else. A light set of twelve can still hurt.</dd></div>
-        <div><dt>When the next max will cool</dt><dd>We tried to guess from the last ones. Half the guesses were off by {{forecast.medianMissPercent}}% or more.</dd></div>
-        <div><dt>What came before the log</dt><dd>If you benched 225 before you had Hevy, it doesn't know. The first two days of a lift never count as a max.</dd></div>
-        <div><dt>Sets without a weight</dt><dd>Planks, runs, assisted machines and bodyweight sets have no number to follow, so they stay out.</dd></div>
-      </dl></div>
+      <div class="walk"><button class="btn line" id="prev" type="button">Earlier</button><button class="btn line" id="next" type="button">Later</button><canvas id="days" aria-hidden="true"></canvas></div><p class="small marks">One mark is one workout. A tall orange one has a new max.</p></div>
   </div>
 </section>
 
@@ -88,9 +62,26 @@
   </div>
 </section>
 
+<section class="section rust people" id="count">
+  <div class="wrap">
+    <h2>{{peopleWithCooledMax}} of {{people}} lifters <span>already warm up with an old max.</span></h2>
+    <div class="discs" id="discs" role="img" aria-label="{{people}} plates, {{peopleWithCooledMax}} of them orange"></div>
+    <div class="tally"><p class="lead2">Before building this we checked that it happens to other people. {{people}} lifters keep their training logs in public on GitHub. We ran Old Max over all {{sets}} sets.</p>
+      <p class="half"><b>{{medianDays}} days</b><span>is the middle wait from max to warm-up, on every lift, curls included. {{cooledMaxes}} of {{oldMaxes}} old maxes have got there so far.</span></p>
+      <p class="small">Warm-up means a heavier set followed that day and the weight was under 80% of the lifter's best. Measured {{measured}} with the code this site runs. {{hevyFiles}} logs are Hevy exports, the rest come from Strong. People who publish their logs are keener than most, so yours may be slower.</p></div>
+    <div class="limits"><h3>What it can't tell you</h3>
+      <dl class="cant">
+        <div><dt>How it felt</dt><dd>Color is the weight next to your best that day, nothing else. A light set of twelve can still hurt.</dd></div>
+        <div><dt>When the next max will cool</dt><dd>We tried to guess from the last ones. Half the guesses were off by {{forecast.medianMissPercent}}% or more.</dd></div>
+        <div><dt>What came before the log</dt><dd>If you benched 225 before you had Hevy, it doesn't know. The first two days of a lift never count as a max.</dd></div>
+        <div><dt>Sets without a weight</dt><dd>Planks, runs, assisted machines and bodyweight sets have no number to follow, so they stay out.</dd></div>
+      </dl></div>
+  </div>
+</section>
+
 <section class="blaze" id="now">
   <div class="last"><p class="on">Dec 22, 2026: 1 rep, fifth set</p><h2 class="huge" id="last-head">245 is your max. <br>For now.</h2><div class="ironbox" id="last-iron"></div>
-    <div class="acts"><a class="btn go" href="/app">Open my Hevy log</a><a class="btn line" href="/app?log=sample">Try Walt's log first</a></div></div>
+    <div class="acts"><a class="btn go" href="/app">Open my Hevy log</a><a class="btn line" href="/app?log=sample">Try a sample log first</a></div></div>
   <footer class="foot"><p>Old Max is an independent companion for Hevy. Hevy did not make it and does not endorse it.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
 </section>
 <script type="module" src="/src/pages/landing.ts"></script>

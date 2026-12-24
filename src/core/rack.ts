@@ -30,6 +30,8 @@ export interface WarmUp {
   rungs: Rung[];
   /** The day it is copied from. Null when the log has no warm-ups for this lift and the steps are ours. */
   from: { t: number; top: number } | null;
+  /** A copied step was changed, because the plates of this gym can't make it. */
+  fitted?: boolean;
 }
 const YEAR = 365, CLOSE = 0.12;
 
@@ -54,7 +56,9 @@ export function warmUp(lift: Lift, target: number, unit: Unit): WarmUp {
   }
   if (best) {
     const s = lift.sessions[best.i]!;
-    return { rungs: way(best.i).map(([w, reps]) => dated(w, reps)), from: { t: s.t, top: s.top } };
+    const logged = way(best.i), fits = new Map<number, number>();
+    for (const [x, reps] of logged) { const w = lift.gear === "barbell" ? loadable(x, unit, lift.gear) : x; if (w < target) fits.set(w, reps); }
+    if (fits.size) return { rungs: [...fits].map(([w, reps]) => dated(w, reps)), from: { t: s.t, top: s.top }, fitted: logged.some(([x]) => !fits.has(x)) };
   }
   const bar = lift.gear === "barbell" ? plates(target, unit).bar : 0, seen = new Set<number>(), rungs: Rung[] = [];
   // A barbell gets the usual ramp from the empty bar. Dumbbells and machines need two easy sets, not five.

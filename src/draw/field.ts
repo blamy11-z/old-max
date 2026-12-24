@@ -2,6 +2,7 @@ import { biography, type Lift } from "../core/lives.ts";
 import type { Unit } from "../core/types.ts";
 import { dateLong, daysBetween, num } from "../core/units.ts";
 import { css, mark } from "./heat.ts";
+import { his } from "../words.ts";
 import { animate, axis, bestAt, crisp, labels, nearest, still } from "./time.ts";
 
 const GAP = 28;
@@ -10,10 +11,11 @@ export interface Spot { w: number; t: number; heat: number; away: number }
  * Every weight that was ever your max on one lift, as rods of iron. A rod starts on the day the weight was your max
  * and cools as you get stronger. Time off warms it up again.
  */
-export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number; pick?: (w: number) => void; point?: (s: Spot | null) => void }) {
+export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number; pick?: (w: number) => void; point?: (s: Spot | null) => void; his?: boolean }) {
   const { lift } = o, ss = lift.sessions, a = axis(ss);
   el.classList.add("field");
-  el.innerHTML = `<canvas role="img" aria-label="Every old max of this lift as a bar over time. It starts on the day it was the max. Color shows how close it was to the best of each day."></canvas><ul class="lanes"></ul><div class="notes"></div>`;
+  el.innerHTML = `<canvas role="img" aria-label="Every old max of this lift as a bar over time. It starts on the day it was the max. Color shows how close it was to the best of each day."></canvas><ul class="lanes"></ul><div class="notes"></div><p class="key"><span>light that day</span><i style="background:linear-gradient(90deg,${[0.4, 0.6, 0.75, 0.85, 0.93, 1].map((h) => css(mark(h))).join()})"></i><span>a max</span></p>`;
+  const voice = o.his ? his : (s: string) => s;
   const canvas = el.querySelector("canvas")!, lanes = el.querySelector("ul")!, notes = el.querySelector<HTMLElement>(".notes")!;
   const own = lift.reigns.filter((r) => !r.start), maxes = (own.length ? own : lift.reigns).slice().reverse(), row = new Map(maxes.map((m, i) => [m.w, i]));
   el.style.setProperty("--rods", String(maxes.length));
@@ -23,8 +25,9 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
   const x = (t: number) => L + a.x(t) * (R - L), y = (w: number) => T + (row.get(w)! + 0.5) * step;
 
   const measure = () => {
-    W = el.clientWidth; H = el.clientHeight; small = W < 720;
+    W = el.clientWidth; small = W < 720;
     el.classList.toggle("small", small);
+    H = el.clientHeight - (small ? 34 : 0); canvas.style.height = `${H}px`;
     L = 0; R = W - (small ? 58 : 268); T = 4; step = (H - 40 - T) / maxes.length; thick = Math.max(3, Math.min(small ? 14 : 22, step * 0.5));
   };
   const paint = () => {
@@ -36,6 +39,8 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
       const first = maxes.findIndex((m) => x(ss[m.from]!.t) <= X);
       if (l.x && first >= 0) { const top = T + first * step; g.fillStyle = "#f6ece4"; g.globalAlpha = 0.09; g.fillRect(X, top, 1, H - 30 - top); g.globalAlpha = 1; }
     }
+    const ends = "last workout", wide = g.measureText(ends).width, last = labels(a, R - L).at(-1);
+    if (upto === 1 && (!last || L + last.x * (R - L) + 60 < R - wide)) { g.fillStyle = "#b7a79c"; g.fillText(ends, R - wide, H - 6); }
     for (const m of maxes) {
       const from = ss[m.from]!.t, to = Math.min(a.t1, stopT);
       if (from > stopT) continue;
@@ -53,8 +58,7 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
   };
   const status = (w: number) => {
     const b = biography(lift, w)!, r = b.reign!;
-    if (r.until === null) return "your max now";
-    return `${Math.round(b.heatNow * 100)}% of your best`;
+    return voice(r.until === null ? "your max now" : `${Math.round(b.heatNow * 100)}% of your best`);
   };
   const label = () => {
     const each = Math.max(1, Math.ceil((small ? 24 : 27) / step));
@@ -66,7 +70,7 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
     const m = maxes.find((k) => k.w === sel)!;
     if (ss[m.from]!.t > a.at(upto)) return;
     const p = document.createElement("p"), wide = small ? 96 : 210, x0 = x(ss[m.from]!.t), left = x0 > wide;
-    p.className = "note"; p.innerHTML = `<b>${m.until === null ? "Your max" : "Was your max"}</b> ${small ? "" : dateLong(ss[m.from]!.t)}`;
+    p.className = "note"; p.innerHTML = `<b>${voice(m.until === null ? "Your max" : "Was your max")}</b> ${small ? "" : dateLong(ss[m.from]!.t)}`;
     p.style.cssText = left ? `right:${W - x0 + 12}px;top:${y(sel) - 11}px` : `left:${x0}px;top:${y(sel) - thick * 0.75 - 26}px`;
     notes.append(p);
   };

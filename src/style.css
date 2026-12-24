@@ -29,7 +29,7 @@ a { color: inherit; }
 button, input, select { font: inherit; color: inherit; }
 b, strong { font-weight: 500; }
 ol, ul { list-style: none; padding: 0; }
-h1, h2, h3, .huge, .big { font: 500 1em/1 Clash, Switzer, sans-serif; letter-spacing: -.03em; text-wrap: balance; }
+h1, h2, h3, .huge, .big { font: 500 1em/1 Clash, Switzer, sans-serif; letter-spacing: -.03em; word-spacing: .06em; text-wrap: balance; }
 h2 { font-size: clamp(34px, 4.5vw, 64px); line-height: 1.02; }
 h2 span { display: block; color: var(--second, var(--dust)); }
 h3 { font-size: 23px; line-height: 1.2; letter-spacing: -.015em; }
@@ -123,40 +123,41 @@ html { scrollbar-color: #6b5750 var(--iron); caret-color: var(--hot); }
 .row.then .n { opacity: 0; transform: translateY(-8px); }
 
 /* every old max as a rod that cools */
-.field { position: relative; height: clamp(300px, calc(var(--rods) * 46px + 44px), 1100px); }
-.field canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+.field { position: relative; height: clamp(300px, max(var(--rods) * 28px + 44px, min(var(--rods) * 46px + 44px, 100svh - 330px)), 1100px); }
+.key { position: absolute; right: 0; bottom: 0; width: 242px; display: flex; align-items: center; gap: 9px; font-size: 15px; line-height: 22px; color: var(--dust); white-space: nowrap; } .key i { flex: 1; height: 8px; border-radius: 4px; } .field.small .key { left: 0; width: auto; max-width: 270px; }
+.field canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .lanes button { position: absolute; right: 0; width: 252px; min-height: 30px; transform: translateY(-50%); display: flex; align-items: center; gap: 12px; background: none; border: 0; border-radius: 10px; padding: 0 10px; cursor: pointer; color: var(--dust); font-size: 15px; line-height: 1.2; text-align: left; white-space: nowrap; transition: background .25s, color .25s; }
 .lanes button:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 .lanes b { font: 500 22px/1.1 Clash, sans-serif; letter-spacing: -.02em; color: var(--ink); min-width: 50px; }
 .lanes [aria-pressed=true] { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .lanes button.sr { width: 1px; min-height: 1px; padding: 0; }
-.field.small { height: clamp(260px, calc(var(--rods) * 34px + 40px), 900px); }
-.field.small .lanes button { width: 52px; justify-content: center; padding: 0; min-height: 28px; } .field.small .lanes b { font-size: 17px; min-width: 0; }
+.field.small { height: clamp(260px, calc(var(--rods) * 42px + 74px), 1000px); }
+.field.small .lanes button { width: 54px; justify-content: center; padding: 0; min-height: 40px; } .field.small .lanes b { font-size: 17px; min-width: 0; }
 .field.small .note { font-size: 13px; }
 .note { position: absolute; font-size: 15px; line-height: 22px; white-space: nowrap; pointer-events: none; color: var(--dust); } .note b { color: var(--ink); }
 /* in front of the bar */
-.rack { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 36px clamp(32px, 4.6vw, 72px); align-items: start; grid-template-areas: "pick pick" "now way" "got met"; }
-.rack .pick { grid-area: pick; } .rack .now { grid-area: now; } .rack .way { grid-area: way; } .rack .got { grid-area: got; } .rack .met { grid-area: met; }
+.rack { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 36px clamp(32px, 4.6vw, 72px); align-items: start; }
+.rack .pick { grid-column: 1 / -1; } .side { display: grid; gap: 36px; align-content: start; min-width: 0; }
 .pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 46px; padding: 0 20px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); cursor: pointer; white-space: nowrap; transition: background .25s, color .25s; }
 .chip:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); } .chip[aria-pressed=true] { background: var(--chalk); color: var(--black); }
 select.chip { appearance: none; padding-right: 42px; background-image: linear-gradient(45deg, transparent 50%, currentColor 51% 60%, transparent 61%), linear-gradient(-45deg, transparent 50%, currentColor 51% 60%, transparent 61%); background-size: 8px 8px; background-position: right 24px top 20px, right 17px top 20px; background-repeat: no-repeat; max-width: 210px; } .chip option { color: var(--black); background: var(--chalk); }
 .now { text-align: center; border-radius: 26px; padding: 30px 28px 32px; background: radial-gradient(ellipse 80% 60% at 50% 66%, color-mix(in oklab, var(--plate) 22%, var(--iron)), color-mix(in srgb, var(--chalk) 5%, var(--iron))); transition: --plate .7s linear; }
 .dial { display: flex; align-items: center; justify-content: center; gap: clamp(30px, 4vw, 52px); }
-.dial > button { position: relative; flex: none; width: 60px; height: 60px; border-radius: 50%; border: 0; cursor: pointer; background: color-mix(in srgb, var(--ink) 11%, transparent); touch-action: manipulation; transition: background .25s, transform .2s; -webkit-touch-callout: none; user-select: none; }
+.dial > button { position: relative; flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer; background: color-mix(in srgb, var(--ink) 11%, transparent); touch-action: manipulation; transition: background .25s, transform .2s; -webkit-touch-callout: none; user-select: none; }
 .dial > button:hover { background: color-mix(in srgb, var(--ink) 19%, transparent); } .dial > button:active { transform: scale(.93); }
 .dial > button::before, .dial > button[data-by="1"]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 20px; height: 2.5px; border-radius: 2px; background: var(--ink); } .dial > button[data-by="1"]::after { transform: rotate(90deg); }
-.dial label { position: relative; min-width: 0; cursor: text; } .dial i { position: absolute; left: calc(100% + 2px); bottom: .5em; font-style: normal; font-size: 19px; color: var(--dust); }
-.dial input { width: 1.9em; border: 0; background: none; text-align: center; padding: 0; font: 500 clamp(68px, 7.6vw, 108px)/1 Clash, sans-serif; letter-spacing: -.045em; border-radius: 14px; }
-.dial input.long { font-size: clamp(56px, 6vw, 86px); }
+.dial label { position: relative; min-width: 0; cursor: text; } .dial i { position: absolute; left: calc(100% - 1px); bottom: 10px; font-style: normal; font-size: 19px; line-height: 1; color: var(--dust); }
+.dial input { width: 1.9em; border: 0; background: none; text-align: center; padding: 0; font: 500 54px/1 Clash, sans-serif; letter-spacing: -.045em; border-radius: 14px; }
 .dial input:focus { outline: none; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .knows { text-wrap: balance; min-height: 1.5em; margin-top: 4px; color: color-mix(in srgb, var(--ink) 80%, transparent); }
-.now .ironbox { width: 100%; margin: 30px 0 28px; } .now .cap { bottom: calc(50% + 24px); }
+.now .live { margin-top: 58px; } .now .ironbox { width: 100%; margin: 34px 0 10px; } .now .cap { bottom: calc(50% + 22px); } .now .cap .is { font-size: clamp(48px, 5vw, 72px); line-height: 1; letter-spacing: -.035em; } .now .cap .on { font-size: 19px; margin-top: 8px; color: var(--ink); }
+.up { display: flex; justify-content: center; gap: 9px; margin-bottom: 24px; } .up i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, var(--iron) 0 2px, transparent 2.6px), var(--c); opacity: .45; transition: opacity .3s, transform .4s var(--ease); } .up .past { opacity: .18; } .up .here { opacity: 1; transform: scale(1.3); }
 .now .btn { min-width: 250px; }
 .way h3, .got h3, .met h3 { font-size: 27px; letter-spacing: -.02em; }
-.way .src { margin: 8px 0 18px; }
+.way .src { margin: 8px 0 18px; text-wrap: pretty; }
 .way li button { display: grid; grid-template-columns: 26px 84px 64px minmax(0, 1fr); align-items: center; column-gap: 14px; width: 100%; min-height: 74px; padding: 10px 16px; border: 0; border-radius: 16px; background: none; text-align: left; cursor: pointer; transition: background .3s, opacity .3s; }
-.way li + li { margin-top: 4px; }
+.way li + li { margin-top: 4px; } .way .long li button { grid-template-columns: 26px 104px 64px minmax(0, 1fr); }
 .way li button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); } .way li button[aria-current=step] { background: color-mix(in srgb, var(--ink) 11%, transparent); }
 .way li i { width: 26px; height: 26px; border-radius: 50%; grid-row: 1 / span 2; background: radial-gradient(circle, var(--iron) 0 3px, transparent 3.6px), radial-gradient(circle, transparent 0 7.6px, rgb(28 14 8 / .35) 8.2px 9.2px, transparent 9.8px), var(--c); transition: opacity .3s; }
 .way li b { font: 500 34px/1 Clash, sans-serif; letter-spacing: -.03em; grid-row: 1 / span 2; } .way .x { color: var(--dust); grid-row: 1 / span 2; }
@@ -168,7 +169,7 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 .verdict { border-radius: 18px; padding: 20px 24px 22px; background: color-mix(in srgb, var(--ink) 7%, transparent); } .verdict.up { background: var(--ember); }
 .verdict b { display: block; font: 500 clamp(24px, 2.3vw, 32px)/1.1 Clash, sans-serif; letter-spacing: -.025em; margin-bottom: 6px; }
 .met ul { margin-top: 12px; } .met li { display: grid; grid-template-columns: 130px auto minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 13px 0; border-top: 1px solid var(--line); color: var(--dust); } .met li b { font: 500 23px/1.1 Clash, sans-serif; color: var(--ink); }
-.met li button { justify-self: start; border: 0; border-radius: 12px; min-height: 40px; padding: 0 14px; background: color-mix(in srgb, var(--ink) 9%, transparent); cursor: pointer; font: 500 20px/1 Clash, sans-serif; }
+.met li button { justify-self: start; border: 0; border-radius: 12px; min-height: 40px; padding: 0 14px; background: color-mix(in srgb, var(--ink) 9%, transparent); cursor: pointer; font: 500 20px/1 Clash, sans-serif; color: var(--ink); transition: background .25s; } .met li button:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); }
 
 .bio { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px 28px; align-items: center; margin-top: 28px; border-top: 1px solid var(--line); padding-top: 26px; }
 .bio .big { font-size: 84px; letter-spacing: -.04em; }
@@ -186,6 +187,7 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 .day li:first-child b { font-size: clamp(28px, 3vw, 42px); line-height: 1.04; letter-spacing: -.03em; margin-bottom: 8px; }
 .day li span { font-size: 16px; }
 .walk { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 16px; }
+.marks { margin-top: 14px; }
 .walk canvas { width: calc(100% - 10px); height: 50px; margin-left: 10px; cursor: pointer; }
 .day .rest { font-size: 15px; padding-top: 4px; }
 
@@ -194,15 +196,15 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 
 /* one room from top to bottom: every block starts and ends in the color of its neighbor */
 .deep { --bg: var(--deep); background: linear-gradient(var(--iron), var(--deep) 180px calc(100% - 180px), var(--iron)); }
-.rust { --bg: var(--rust); --second: var(--clay); background: linear-gradient(var(--iron), var(--rust) 260px calc(100% - 260px), var(--iron)); color: var(--ink); }
-.blaze { --bg: var(--ember); --plate: var(--hot); --second: var(--clay); background: linear-gradient(var(--iron), var(--ember) 70%); color: var(--ink); }
+.rust { --bg: var(--rust); --second: var(--clay); background: linear-gradient(var(--iron), var(--rust) 320px); color: var(--ink); }
+.blaze { --bg: var(--ember); --plate: var(--hot); --second: var(--clay); background: linear-gradient(var(--rust), var(--ember) 60%); color: var(--ink); }
 
 @media (max-height: 800px) and (min-width: 721px) { .top { padding-block: 14px; } .huge, .claim { margin-bottom: 12px; } .story .say .acts { margin-top: 16px; } .ironbox { margin-block: 12px; } .hero .time { padding-bottom: 18px; } }
 @media (max-width: 1240px) {
   .way li button { grid-template-columns: 24px 66px 46px minmax(0, 1fr); column-gap: 10px; padding: 10px 12px; } .way li b { font-size: 30px; } .way .do, .way .was { letter-spacing: -.01em; }
 }
 @media (max-width: 1000px) {
-  .rack { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pick" "now" "way" "got" "met"; gap: 30px; }
+  .rack { grid-template-columns: minmax(0, 1fr); gap: 30px; } .side { display: contents; } .way { order: 1; } .got { order: 2; } .met { order: 3; }
 }
 @media (max-width: 1100px) {
   .head { grid-template-columns: minmax(0, 1fr); align-items: start; } .switch { justify-self: start; }
@@ -211,7 +213,7 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 @media (max-width: 720px) {
   .top { padding: 18px var(--pad); } .top nav a:not(.btn) { display: none; } .top nav a.stay:not(.btn) { display: block; } .top .btn { min-height: 44px; padding: 0 18px; }
   .story .on, .story .lead, .lead2 { font-size: 17px; }
-  .story .say { align-self: start; padding-top: 3svh; } .claim { font-size: clamp(33px, 9.7vw, 60px); margin-bottom: 14px; } .cap { position: static; padding: 26px var(--pad) 0; } .ironbox { width: calc(100% - 12px); align-self: center; }
+  .story .say { align-self: start; padding-top: 3svh; } .claim { font-size: clamp(33px, 9.7vw, 60px); margin-bottom: 14px; } .cap { position: static; padding: 26px var(--pad) 0; } .cap .on { font-size: 15px; } .ironbox { width: calc(100% - 12px); align-self: center; }
   .years { height: 50px; } .years .tall { top: 25px; }
   .switch { display: flex; } .switch button { flex: 1; padding: 0 8px; }
   .day { padding: 22px 22px 26px; min-height: 380px; } .walk { grid-template-columns: 1fr 1fr; } .walk canvas { grid-column: 1 / -1; margin: 0; width: 100%; }
@@ -219,8 +221,8 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 }
 @media (max-width: 720px) {
   .pick { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); scrollbar-width: none; } .pick::-webkit-scrollbar { display: none; }
-  .now { padding: 22px 14px 20px; border-radius: 22px; } .dial { gap: 30px; } .dial > button { width: 58px; height: 58px; } .dial input { font-size: 66px; } .dial input.long { font-size: 46px; } .dial i { left: 0; right: 0; bottom: auto; top: 100%; text-align: center; margin-top: -4px; font-size: 16px; } .knows { margin-top: 22px; } .now .cap { position: static; padding: 18px 0 0; } .now .ironbox { margin: 12px 0 18px; } .now .btn { width: 100%; }
-  .way li button { grid-template-columns: 22px 60px 44px minmax(0, 1fr); column-gap: 9px; padding: 8px 10px; } .way li b { font-size: 29px; } .way .do, .way .was { font-size: 15px; letter-spacing: -.01em; } .way li i { width: 24px; height: 24px; }
+  .now { padding: 22px 14px 20px; border-radius: 22px; } .dial > button { width: 60px; height: 60px; } .dial input.long { font-size: 46px; } .up { margin-bottom: 18px; } .now .live { margin-top: 0; } .now .cap { position: static; padding: 18px 0 0; } .now .ironbox { margin: 14px 0 12px; } .now .btn { width: 100%; }
+  .way li button { grid-template-columns: 22px 60px 44px minmax(0, 1fr); column-gap: 9px; padding: 8px 10px; } .way .long li button { grid-template-columns: 22px 86px 44px minmax(0, 1fr); } .way li b { font-size: 29px; } .way .do, .way .was { font-size: 15px; letter-spacing: -.01em; } .way li i { width: 24px; height: 24px; }
   .reps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

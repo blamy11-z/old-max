@@ -18,7 +18,7 @@ test.describe("front page", () => {
     await expect(head).toHaveText("185 is Walt's max");
     const hot = await iron();
     await expect(head).toHaveText("185 is Walt's warm-up", { timeout: 12_000 });
-    await expect(page.locator("#story .on")).toHaveText("Bench press, Dec 22, 2026: 5 reps, third set");
+    await expect(page.locator("#story .on")).toHaveText("Sample log, bench. Dec 22, 2026: 5 reps, third set");
     expect(await iron()).not.toBe(hot);
     await page.locator("#story input").focus();
     await page.keyboard.press("ArrowLeft");
@@ -29,25 +29,18 @@ test.describe("front page", () => {
   });
   test("counts on the page are the counts in the log", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#tuesday h2")).toHaveText("Six sets on Tuesday. Five used to be the max.");
-    await expect(page.locator("#ladder .row")).toHaveCount(6);
-    await expect(page.locator("#ladder .row.old")).toHaveCount(5);
+    await expect(page.locator("#field .lead2")).toContainText("set a new bench max 12 times in three years");
+    await expect(page.locator("#chart .lanes li")).toHaveCount(12);
     await expect(page.locator("#discs span")).toHaveCount(52);
     await expect(page.locator("#discs span:not(.no)")).toHaveCount(48);
   });
   test("every button changes something", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "When it was the max" }).click();
-    await expect(page.locator("#ladder .row.old.then")).toHaveCount(5);
-    // The point of the switch: every old max glows again.
-    const glow = () => page.locator("#ladder .row.old svg > g").evaluateAll((g) => g.map((e) => getComputedStyle(e).fill));
-    await expect.poll(glow).toEqual(Array(5).fill("rgb(251, 139, 71)"));
-    await page.getByRole("button", { name: "On Dec 22" }).click();
-    await expect(page.locator("#ladder .row.then")).toHaveCount(0);
-    await expect.poll(async () => new Set(await glow()).size).toBe(5);
+    await page.locator("#rack").getByRole("button", { name: "Done, next is 135" }).click();
+    await expect(page.locator("#rack .on")).toHaveText("25 off, 45 on, each side");
     await page.locator("#chart").getByRole("button", { name: /^135/ }).click();
     await expect(page.locator("#bio-w")).toHaveText("135");
-    await page.getByRole("button", { name: "Show the summer he stopped" }).click();
+    await page.getByRole("button", { name: "Why some glow twice" }).click();
     await expect(page.locator("#summer-note")).toContainText("without a bench");
     await page.locator("#prev").click();
     await expect(page.locator("#day .d")).not.toContainText("Dec 22, 2026");
@@ -59,18 +52,20 @@ test.describe("front page", () => {
 test.describe("before a set", () => {
   test("goes up step by step, answers the set, and comes back to the same step", async ({ page }) => {
     const bad = clean(page);
+    // It starts from the heaviest weight done for three reps or more last time, not from the single.
     await page.goto("/app?log=sample#/today");
-    await expect(page.getByLabel("Today's weight, lb")).toHaveValue("245");
-    await expect(page.locator(".src")).toHaveText("Copied from Dec 22, 2026, your last logged warm-up to 245.");
+    await expect(page.getByLabel("Today's weight, lb")).toHaveValue("205");
+    await page.getByLabel("Today's weight, lb").fill("245"); await page.keyboard.press("Enter");
+    await expect(page.locator(".src")).toHaveText("Copied from Dec 22, 2026, when you worked up to 245.");
     await expect(page.locator(".way li b")).toHaveText(["95", "135", "185", "225", "245"]);
-    await expect(page.locator(".is")).toHaveText("Now 95 × 10");
+    await expect(page.locator(".is")).toHaveText("95 × 10");
     await page.getByRole("button", { name: "Done, next is 135" }).click();
     await expect(page.locator(".on")).toHaveText("25 off, 45 on, each side");
     // A phone that locked and reloaded opens on the same step.
     await page.reload();
-    await expect(page.locator(".is")).toHaveText("Now 135 × 8");
+    await expect(page.locator(".is")).toHaveText("135 × 8");
     await page.locator(".way li").last().getByRole("button").click();
-    await expect(page.locator(".is")).toHaveText("Now 245, your set");
+    await expect(page.locator(".is")).toHaveText("Your set");
     const reps = page.locator(".reps");
     await reps.getByRole("button", { name: "2", exact: true }).click();
     await expect(page.locator(".verdict")).toContainText("Your most at 245");
@@ -98,7 +93,27 @@ test.describe("before a set", () => {
     await expect(page.locator(".way h3")).toContainText("The way up to");
     await page.getByLabel("Another lift").selectOption({ index: 1 });
     await expect(page.locator(".pick [aria-pressed=true]")).toHaveCount(1);
-    for (const u of ["#/today/nothing/5/2", "#/today/bench/-5/99", "#/today/bench/abc"]) { await page.goto("about:blank"); await page.goto(`/app?log=sample${u}`); await expect(page.locator(".is")).toContainText("Now "); }
+    for (const u of ["#/today/nothing/5/2", "#/today/bench/-5/99", "#/today/bench/abc"]) { await page.goto("about:blank"); await page.goto(`/app?log=sample${u}`); await expect(page.locator(".now .is")).toContainText(/\d|Your set/); }
+  });
+  test("keeps the step when the weight changes or another page is opened", async ({ page }) => {
+    await page.goto("/app?log=sample#/today/bench/225/2");
+    await expect(page.locator(".is")).toHaveText("185 × 3");
+    await page.getByRole("button", { name: "Heavier" }).click();
+    await expect(page.locator(".way li").nth(2).getByRole("button")).toHaveAttribute("aria-current", "step");
+    await page.getByRole("link", { name: "Lifts", exact: true }).click();
+    await expect(page.locator("h1")).toContainText("lifts");
+    await page.getByRole("link", { name: "Today", exact: true }).click();
+    await expect(page.getByLabel("Today's weight, lb")).toHaveValue("230");
+    await expect(page.locator(".way li").nth(2).getByRole("button")).toHaveAttribute("aria-current", "step");
+    const w = page.getByLabel("Today's weight, lb");
+    await w.fill("1,000"); await w.press("Enter");
+    await expect(w).toHaveValue("1000");
+    await w.fill("30"); await w.press("Enter");
+    await expect(page.locator(".knows")).toHaveText("Your bar alone is 45.");
+    await expect(page.locator(".on")).toHaveText("Lighter than your bar");
+    await page.getByRole("button", { name: "More than 11 reps" }).click();
+    await page.locator(".reps").getByRole("button", { name: "15", exact: true }).click();
+    await expect(page.locator(".verdict")).toContainText("First time at 30");
   });
   test("counts plates for the bar you own, and forgets it on request", async ({ page }) => {
     await page.goto("/app?log=sample#/gym");
@@ -283,7 +298,17 @@ test.describe("inside a log", () => {
     await expect(page.locator(".table th").first()).toHaveText("Weight, kg");
     expect(bad).toEqual([]);
   });
-  test("a phone reaches every lift from the top bar", async ({ page }) => {
+  test("the last workout glows again on the days it was the max", async ({ page }) => {
+    await page.goto("/app?log=sample");
+    const old = page.locator(".ladder").first().locator(".row.old");
+    await expect(old).toHaveCount(5);
+    const glow = () => old.locator("svg > g").evaluateAll((g) => g.map((e) => getComputedStyle(e).fill));
+    await page.getByRole("button", { name: "When it was the max" }).first().click();
+    await expect.poll(glow).toEqual(Array(5).fill("rgb(251, 139, 71)"));
+    await page.getByRole("button", { name: "That day" }).first().click();
+    await expect.poll(async () => new Set(await glow()).size).toBe(5);
+  });
+  test("a phone reaches every lift from the bar at the bottom", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/app?log=sample");
     await page.getByRole("link", { name: "Lifts", exact: true }).click();

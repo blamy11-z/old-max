@@ -10,14 +10,14 @@ A new max is rare. A weight that quietly got lighter happens all the time, and a
 
 | | |
 |---|---|
-| ![Today: 245 on the bench, the steps up to it and the plates to change](docs/today.jpg) | ![Twelve bench press maxes over three years, one rod each](docs/every-bench-press.jpg) |
+| ![Today: 225 on the bench, the steps up to it and the plates to change](docs/today.jpg) | ![Twelve bench press maxes over three years, one rod each](docs/every-bench-press.jpg) |
 | **Today.** Say what you lift. Get the way up to it, plate by plate. | **Lifts.** One rod per old max. It starts hot and cools as you get stronger. |
 
 ## Check it in two minutes
 
 1. Open the [sample log](https://old-max.pages.dev/app?log=sample). Walt is made up and labeled as such.
-2. Press **Today**. It starts from his last top set, 245. Press **Done, next is 135** and watch the bar load. Then say you got 2 reps.
-3. Press **+** and see what changes at 250, a weight he has never lifted.
+2. Press **Today**. It starts from 205, the heaviest weight he did for three reps or more last time. Press **Done, next is 135** and watch the bar load. Then tap 7 under **How did 205 go?**
+3. Type 250 instead, a weight he has never lifted, and see what changes.
 4. Press **Workouts**, pick 185 under the bar and drag the handle back to the day it was too heavy. **Save as a picture** draws a card in your browser.
 5. Press **Lifts**, then **Bench Press**. Pick a rod to read that weight's life.
 6. **My gym**, in the menu under his name, is for your bar, your plates and where a warm-up ends.
@@ -31,7 +31,7 @@ No Hevy account at hand? The same page opens a Hevy export file, and the file ne
 - **Heat** is the weight divided by that number. A break makes the estimate drop, so an old weight turns orange again.
 - **Your max** is a weight heavier than anything before it in the log. The first two sessions of a lift only set the starting point.
 - **Warm-up** means a heavier set followed that day and the weight was under 80% of the most you could lift. My gym moves that line between 60% and 90%.
-- **The way up** to a weight is copied from the last day in the past year when you warmed up to about the same weight, within 12%. The page names that day. If the log has none, the steps are a plain ramp and the page says they are ours.
+- **The way up** to a weight is copied from the day in the past year when you worked up to the closest weight, within 12%. The page names that day. A step your plates can't make moves to the nearest load they can, and the page says so. If the log has none, the steps are a plain ramp and the page says they are ours.
 - **Plates** are the shortest pile that your own set of plates can make.
 
 The rules live in [`lives.ts`](src/core/lives.ts), [`chapters.ts`](src/core/chapters.ts), [`rack.ts`](src/core/rack.ts) and [`units.ts`](src/core/units.ts).
@@ -52,7 +52,7 @@ The last row counts days with at least one lift that already had ten sessions be
 
 Totals are in [`results/logs.json`](results/logs.json), the script is [`scripts/measure.ts`](scripts/measure.ts). The files belong to the people who wrote them, so they are not in this repository and nobody is named.
 
-Two things did not work. Guessing when the next max will cool missed by 75% at the median, so there are no forecasts. And color does not show effort: in 819 sets of five reps or fewer that people rated, light and heavy ones came out about the same, 8.7 to 9.1 out of 10. The site says that color is weight next to your best and nothing else.
+Two things did not work. Guessing when the next max will cool missed by 75% at the median, so there are no forecasts. And color does not show effort: in 819 sets of five reps or fewer that people rated 5 or higher, not counting the first five days of a lift, light and heavy ones came out about the same, 8.7 to 9.1 out of 10. The site says that color is weight next to your best and nothing else.
 
 ## Where your data goes
 
@@ -70,8 +70,8 @@ The page asks `api.hevyapp.com` for your workouts itself and keeps them in Index
 ```sh
 npm install
 npm run dev      # the site at localhost:4517, sample log and export files work
-npm test         # 60 unit tests
-npm run e2e      # 21 browser tests of the built site with a pretend Hevy, after npm run build
+npm test         # 64 unit tests
+npm run e2e      # 23 browser tests of the built site with a pretend Hevy, after npm run build
 ```
 
 To connect real accounts, register an app at [developers.hevy.com](https://developers.hevy.com) with the redirect `https://<your site>/api/callback`, deploy to Cloudflare Pages and set `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET` and a random `SESSION_KEY` as secrets.
