@@ -1,0 +1,50 @@
+{
+  "measured": "2026-12-24",
+  "source": "Hevy and Strong exports that people committed to their own public GitHub repositories. Totals only.",
+  "people": 52,
+  "hevyFiles": 21,
+  "sets": 103844,
+  "peopleWithCooledMax": 49,
+  "peopleWithStoryNow": 45,
+  "cooledMaxes": 772,
+  "medianDays": 31,
+  "quarterDays": 12,
+  "threeQuarterDays": 97,
+  "moreRepsThanOnMaxDay": 471,
+  "trainingDays": 4125,
+  "trainingDaysWithOldMax": 1162,
+  "setsOnWay": 9450,
+  "setsOnWayOld": 2758,
+  "chapterDays": {
+    "days": 4125,
+    "with": 2000
+  },
+  "rpe": {
+    "under 70%": {
+      "sets": 102,
+      "median": 10,
+      "mean": 8.94
+    },
+    "70 to 85%": {
+      "sets": 510,
+      "median": 10,
+      "mean": 9.07
+    },
+    "85 to 95%": {
+      "sets": 194,
+      "median": 9.5,
+      "mean": 8.92
+    },
+    "95% and up": {
+      "sets": 13,
+      "median": 9,
+      "mean": 8.73
+    }
+  },
+  "rpePeople": 7,
+  "forecast": {
+    "tried": 109,
+    "medianMissShare": 0.7768595041322314
+  },
+  "oldestDayInLogs": 2181
+}
