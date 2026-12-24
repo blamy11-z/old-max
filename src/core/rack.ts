@@ -25,7 +25,14 @@ export function neighbors(lift: Lift, w: number): { below: number | null; above:
   return { below, above };
 }
 
-export interface Rung { w: number; reps: number; max: Reign | null }
+export interface Rung {
+  w: number;
+  reps: number;
+  /** The days this exact weight was the heaviest ever. */
+  max: Reign | null;
+  /** The first day this much or more was lifted, when that was not where the log starts. Null when the weight was a max itself. */
+  past: number | null;
+}
 export interface WarmUp {
   rungs: Rung[];
   /** The day it is copied from. Null when the log has no warm-up near this weight and the steps are ours. */
@@ -41,7 +48,10 @@ const YEAR = 365, CLOSE = 0.12, NEAR = 0.05;
  */
 export function warmUp(lift: Lift, target: number, unit: Unit): WarmUp {
   const end = lift.sessions.length - 1, now = lift.sessions[end]!.t;
-  const dated = (w: number, reps: number): Rung => ({ w, reps, max: lift.reigns.find((r) => r.w === w && isOld(r, end)) ?? null });
+  const dated = (w: number, reps: number): Rung => {
+    const max = lift.reigns.find((r) => r.w === w && isOld(r, end)) ?? null, i = lift.sessions.findIndex((s) => s.top >= w);
+    return { w, reps, max, past: !max && i >= 2 ? lift.sessions[i]!.t : null };
+  };
   const way = (i: number) => {
     const by = new Map<number, number>();
     for (const x of lift.sessions[i]!.sets) if (x.role === "way" && x.w < target) by.set(x.w, x.reps);

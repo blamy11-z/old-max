@@ -123,7 +123,7 @@ export function rack(el: HTMLElement, o: RackOptions) {
     q(".way ol").classList.toggle("long", all.some((x) => num(x).length > 3));
     q(".way ol").innerHTML = all.map((x, i) => {
       const r = way.rungs[i];
-      return `<li><button type="button" data-step="${i}" style="--c:${css(metal(x / best()))}"><i aria-hidden="true"></i><b>${num(x)}</b><span class="x">${r ? `× ${r.reps}` : "today"}</span><span class="do">${move(lift, i ? all[i - 1]! : null, x, unit)}</span><span class="was">${r ? known(r.max) : ""}</span></button></li>`;
+      return `<li><button type="button" data-step="${i}" style="--c:${css(metal(x / best()))}"><i aria-hidden="true"></i><b>${num(x)}</b><span class="x">${r ? `× ${r.reps}` : "today"}</span><span class="do">${move(lift, i ? all[i - 1]! : null, x, unit)}</span><span class="was">${r?.past ? `past this weight since <span class="nw">${dateLong(r.past)}</span>` : r ? known(r.max) : ""}</span></button></li>`;
     }).join("");
   };
   const chips = () => {

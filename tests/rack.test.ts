@@ -49,6 +49,7 @@ describe("the way up", () => {
   it("dates the steps that were a max once", () => {
     const w = warmUp(l, 155, "lb");
     expect(w.rungs.map((r) => r.max?.w ?? null)).toEqual([null, null]); // 95 is where the lifter started, 125 was never the top
+    expect(w.rungs.map((r) => r.past)).toEqual([null, T0 + 7 * DAY]); // but until the 135 day nothing as heavy as 125 had moved
     const bench = buildLifts(demoLog(), "lb").find((x) => x.ex === "bench")!;
     expect(warmUp(bench, 245, "lb").rungs.some((r) => r.max)).toBe(true);
   });

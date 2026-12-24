@@ -20,6 +20,12 @@
     "days": 4125,
     "with": 1680
   },
+  "today": {
+    "lifts": 117,
+    "copied": 79,
+    "ours": 38,
+    "withDate": 59
+  },
   "rpe": {
     "under 70%": {
       "sets": 102,

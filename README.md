@@ -2,7 +2,7 @@
 
 **[old-max.pages.dev](https://old-max.pages.dev)** · [try it with a sample log](https://old-max.pages.dev/app?log=sample), no account needed
 
-Your old max is your warm-up now. Old Max reads your Hevy log and remembers when every weight was the most you had ever lifted. Then it builds today's warm-up out of them.
+Your old max is your warm-up now. Old Max reads your Hevy log and remembers when each weight was your max. Then it sets out today's warm-up and marks the old maxes in it.
 
 ![The front page: 185 on the bar, with a slider over three years of bench press](docs/warm-up.jpg)
 
@@ -47,8 +47,10 @@ We checked before building. 52 lifters keep Hevy or Strong exports in their own 
 | Median time from max to warm-up, over those 717 | 36 days |
 | Of those 717, later lifted for more reps than on the day they were the max | 443 |
 | Training days with an old max among the warm-ups | 1,113 of 4,125 |
+| Warm-ups on Today copied from the log, not made up by us | 79 of 117 |
+| Warm-ups on Today with at least one dated step | 59 of 117 |
 
-The last row counts days with at least one lift that already had ten sessions behind it.
+The training days are those with at least one lift that already had ten sessions behind it. The last two rows are the six most trained lifts of each of the 21 Hevy logs, at the last working weight. Somebody who was already strong on the first day of the log sees fewer dates: their light weights never were a max in it.
 
 Totals are in [`results/logs.json`](results/logs.json), the script is [`scripts/measure.ts`](scripts/measure.ts). The files belong to the people who wrote them, so they are not in this repository and nobody is named.
 
