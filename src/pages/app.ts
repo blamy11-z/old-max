@@ -389,6 +389,7 @@ const SAID: Record<string, string> = {
   denied: "You said no on Hevy, so nothing was read.",
   expired: "That sign-in took too long or was already used. Try once more.",
   down: "Hevy did not answer. Try again in a minute, or open an export file.",
+  refused: "Hevy did not let Old Max in. That is on our side, not yours. An export file does the same job.",
   closed: "Signing in with Hevy is not open on this copy of the site yet. An export file does the same job.",
 };
 async function start() {

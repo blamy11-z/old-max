@@ -1,4 +1,4 @@
-import { configured, cookies, drop, go, keep, Lost, STATE, trade, type Env } from "../_lib/session.ts";
+import { configured, cookies, drop, go, keep, Lost, Refused, STATE, trade, type Env } from "../_lib/session.ts";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!configured(env)) return go("/app?hevy=closed");
@@ -10,6 +10,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const t = await trade(env, { grant_type: "authorization_code", code });
     return go("/app?hevy=connected", [...done, ...(await keep(t, env.SESSION_KEY))]);
   } catch (e) {
-    return go(`/app?hevy=${e instanceof Lost ? "expired" : "down"}`, done);
+    return go(`/app?hevy=${e instanceof Lost ? "expired" : e instanceof Refused ? "refused" : "down"}`, done);
   }
 };

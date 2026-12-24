@@ -87,6 +87,8 @@ export function ours(request: Request): boolean {
 
 /** The code or the refresh token is spent, and only a new sign-in helps. */
 export class Lost extends Error {}
+/** Hevy doesn't know this site's own id or secret. A new sign-in won't help, only its owner can. */
+export class Refused extends Error {}
 /** Hevy answers 400 or 401 to a spent token. Anything else is trouble on the way, and the sign-in stays. */
 export async function trade(env: Ready, form: Record<string, string>): Promise<Tokens> {
   const r = await fetch(`${hevy(env)}/api/token`, {
@@ -95,7 +97,12 @@ export async function trade(env: Ready, form: Record<string, string>): Promise<T
     body: new URLSearchParams({ ...form, client_id: env.HEVY_CLIENT_ID, client_secret: env.HEVY_CLIENT_SECRET }).toString(),
     signal: AbortSignal.timeout(12_000),
   });
-  if (r.status === 400 || r.status === 401) throw new Lost(`Hevy said ${r.status}`);
+  if (r.status === 400 || r.status === 401) {
+    const { error } = (await r.json().catch(() => ({}))) as { error?: unknown };
+    if (error !== "invalid_client") throw new Lost(`Hevy said ${r.status}`);
+    console.error("Hevy refused the site's own credentials: invalid_client");
+    throw new Refused("invalid_client");
+  }
   if (!r.ok) throw new Error(`Hevy said ${r.status}`);
   const d = (await r.json()) as { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown };
   if (typeof d.access_token !== "string" || typeof d.refresh_token !== "string") throw new Error("Hevy sent no token");

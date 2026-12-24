@@ -51,6 +51,22 @@ describe("signing in", () => {
     expect(set.join()).not.toMatch(/\ba2\b|\br2\b/);
     expect(String(f.mock.calls[0]![1]!.body)).toContain("grant_type=authorization_code");
   });
+  it("doesn't blame the visitor when Hevy turns the site's own key away", async () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    hevy(401, { error: "invalid_client", error_description: "Invalid client credentials" });
+    const r = await call(callback, "/api/callback?code=c&state=s", { jar: `${STATE}=s` });
+    expect(r.headers.get("location")).toBe("/app?hevy=refused");
+    expect(said.mock.calls.join()).toContain("invalid_client");
+    expect(said.mock.calls.join()).not.toContain("client-secret");
+  });
+  it("keeps the sign-in when only the site's key is refused", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    hevy(401, { error: "invalid_client" });
+    const jar = `${REFRESH}=${await seal("r1", REFRESH, env.SESSION_KEY!)}`;
+    const r = await call(token, "/api/token", { ...mine, jar });
+    expect(r.status).toBe(502);
+    expect(r.headers.getSetCookie()).toHaveLength(0);
+  });
   it("refuses a state from somewhere else, a cancelled sign-in and an old code", async () => {
     const f = hevy(400);
     expect((await call(callback, "/api/callback?code=c&state=x", { jar: `${STATE}=s` })).headers.get("location")).toBe("/app?hevy=expired");
