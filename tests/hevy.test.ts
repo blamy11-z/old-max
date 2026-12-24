@@ -8,7 +8,7 @@ const raw = (n: number, lb = 135) => ({
 });
 
 /** Hevy, as its documentation describes it. */
-function fake(workouts: ReturnType<typeof raw>[], opt: { events?: unknown[]; fail?: (path: string, n: number) => number | "offline" | undefined } = {}) {
+function fake(workouts: ReturnType<typeof raw>[], opt: { id?: string; events?: unknown[]; fail?: (path: string, n: number) => number | "offline" | undefined } = {}) {
   const asked: string[] = [], slept: number[] = [];
   const net: Net = {
     now: () => NOW, token: async () => "t", sleep: async (ms) => void slept.push(ms),
@@ -24,7 +24,7 @@ function fake(workouts: ReturnType<typeof raw>[], opt: { events?: unknown[]; fai
         "/v1/workouts": { page, page_count: count(workouts), workouts: cut([...workouts].reverse()) },
         "/v1/workouts/events": { page, page_count: count(opt.events ?? []), events: cut(opt.events ?? []) },
         "/v1/exercise_templates": { page, page_count: 1, exercise_templates: [{ id: "79D0BB3A", type: "weight_reps", equipment: "barbell" }, { id: "OTHER", type: "duration", equipment: "none" }] },
-        "/v1/user/info": { data: { name: "Walt", weight_unit: "lbs" } },
+        "/v1/user/info": { data: { id: opt.id ?? "walt", name: "Walt", weight_unit: "lbs" } },
       };
       expect(size).toBeLessThanOrEqual(u.pathname.includes("templates") ? 100 : 10);
       return Response.json(body[u.pathname]);
@@ -32,7 +32,7 @@ function fake(workouts: ReturnType<typeof raw>[], opt: { events?: unknown[]; fai
   };
   return { net, asked, slept };
 }
-const old = (workouts: Log["workouts"]): Log => ({ source: "hevy", name: "Walt", unit: "lb", workouts, templates: { "79D0BB3A": { type: "weight_reps", equipment: "barbell" } }, synced: NOW - 86_400_000 });
+const old = (workouts: Log["workouts"]): Log => ({ source: "hevy", owner: "walt", name: "Walt", unit: "lb", workouts, templates: { "79D0BB3A": { type: "weight_reps", equipment: "barbell" } }, synced: NOW - 86_400_000 });
 
 describe("reading a log from Hevy", () => {
   it("reads every page once, oldest first, and reports how far it got", async () => {
@@ -60,6 +60,13 @@ describe("reading a log from Hevy", () => {
     expect(log.workouts[1]!.entries[0]!.sets[0]!.kg).toBeCloseTo(225 * 0.45359237);
     expect(h.asked.some((a) => a.startsWith("/v1/workouts?"))).toBe(false);
   });
+  it("never adds to somebody else's log on a shared browser", async () => {
+    const first = await sync(fake([raw(1), raw(2)]).net, null);
+    const h = fake([raw(9)], { id: "doreen" });
+    const log = await sync(h.net, old(first.workouts));
+    expect(log).toMatchObject({ owner: "doreen" });
+    expect(log.workouts.map((w) => w.id)).toEqual(["w9"]);
+  });
   it("starts from nothing on an account without workouts", async () => {
     expect((await sync(fake([]).net, null)).workouts).toEqual([]);
   });
@@ -68,7 +75,7 @@ describe("reading a log from Hevy", () => {
 describe("when Hevy says no", () => {
   it("waits a minute on 429 and goes on", async () => {
     const waits: (number | undefined)[] = [];
-    const h = fake([raw(1)], { fail: (_, n) => (n <= 2 ? 429 : undefined) });
+    const h = fake([raw(1)], { fail: (p, n) => (p === "/v1/workouts" && n <= 3 ? 429 : undefined) });
     expect((await sync(h.net, null, (p) => waits.push(p.wait))).workouts).toHaveLength(1);
     expect(h.slept).toEqual([60_000, 60_000]);
     expect(waits.slice(0, 2)).toEqual([60, 60]);

@@ -11,6 +11,8 @@ const MANY_EVENTS = 40;
 
 export interface Log {
   source: "hevy" | "file" | "sample";
+  /** Hevy's id of the person the log belongs to. Empty for a file. */
+  owner: string;
   name: string;
   unit: Unit;
   workouts: Workout[];
@@ -129,7 +131,9 @@ async function templates(net: Net): Promise<Templates> {
 const MINUTE = 60_000;
 export async function sync(net: Net, old: Log | null, say?: (p: Progress) => void): Promise<Log> {
   const began = net.now();
-  const known = old?.source === "hevy" ? old : null;
+  const me = (await get<{ data?: { id?: string; name?: string; username?: string; weight_unit?: string } }>(net, "/v1/user/info")).data ?? {};
+  // Somebody else may have signed in on this browser since. Their log starts from nothing, never from the last person's.
+  const known = old?.source === "hevy" && me.id && old.owner === me.id ? old : null;
   const by = new Map((known?.workouts ?? []).map((w) => [w.id, w]));
   let all = by;
   // Ten minutes of overlap: their clock and ours need not agree, and applying a change twice does no harm.
@@ -142,10 +146,9 @@ export async function sync(net: Net, old: Log | null, say?: (p: Progress) => voi
   const used = new Set(workouts.flatMap((w) => w.entries.map((e) => e.ex)));
   let list = known?.templates ?? {};
   if ([...used].some((id) => !list[id])) list = await templates(net).catch((e) => { if (e instanceof SignedOut) throw e; return list; });
-  const me = await get<{ data?: { name?: string; username?: string; weight_unit?: string } }>(net, "/v1/user/info").catch((e) => { if (e instanceof SignedOut) throw e; return null; });
-  const unit: Unit = known ? known.unit : me?.data?.weight_unit === "kg" ? "kg" : "lb";
+  const unit: Unit = known ? known.unit : me.weight_unit === "kg" ? "kg" : "lb";
   return {
-    source: "hevy", name: me?.data?.name || me?.data?.username || known?.name || "", unit, workouts, synced: began,
+    source: "hevy", owner: me.id ?? "", name: me.name || me.username || "", unit, workouts, synced: began,
     templates: Object.fromEntries(Object.entries(list).filter(([id]) => used.has(id))),
   };
 }

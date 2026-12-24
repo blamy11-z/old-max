@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Privacy · Old Max</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only dark">
+<meta name="theme-color" content="#2a1f1f">
+<meta name="description" content="What Old Max reads from Hevy, where it is kept and how to delete it.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="preload" href="/fonts/clash-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/pages/text.css">
+<style>@view-transition{navigation:auto}</style>
+</head>
+<body>
+<a class="skip" href="#text">Skip to the text</a>
+<header class="top"><a class="name" href="/">Old Max</a><nav aria-label="Main"><a href="/app?log=sample">Try Walt's log</a><a class="btn" href="/app">Open my Hevy log</a></nav></header>
+<main id="text" class="text">
+<h1>Privacy. <span>The short version is that your log stays with you.</span></h1>
+<p class="lead2">Old Max reads your Hevy workouts in your own browser and keeps them there. We run no database, no analytics and no ads, and we never receive your workouts.</p>
+<table>
+<caption class="sr">What Old Max handles, where it is kept and for how long</caption>
+<thead><tr><th>What</th><th>Where it is</th><th>How long</th></tr></thead>
+<tbody>
+<tr><td>Workouts: date, title, exercise names, weight, reps, kind of set, effort if you logged it</td><td>In this browser only</td><td>Until you disconnect, delete the log or clear the site's data</td></tr>
+<tr><td>Your Hevy display name, account id and whether you use pounds or kilos</td><td>In this browser only</td><td>Same as above</td></tr>
+<tr><td>Hevy sign-in keys</td><td>Two encrypted cookies in this browser. Our server opens them for the moment it takes to renew a key and stores nothing</td><td>One hour and up to one year. Disconnecting removes both</td></tr>
+<tr><td>An export file you open here</td><td>Read on your device, never uploaded</td><td>The log made from it stays in this browser until you delete it</td></tr>
+</tbody>
+</table>
+<h2>What we ask Hevy for</h2>
+<p>Read-only access to your workouts, the list of exercise names, and your profile name and unit. Old Max can't add, change or delete anything in Hevy. Notes, photos and descriptions that come along with a workout are thrown away before anything is kept.</p>
+<h2>Who else is involved</h2>
+<p>Hevy, because you connect your account there. Cloudflare, because it hosts this site: like any host it sees your IP address and the page you asked for, and keeps its own short security logs. Nobody else. We don't sell or share data, we don't mix one person's log with another's, and we don't use logs to train AI models.</p>
+<h2>Why we may do this</h2>
+<p>Because you asked for it: the log is read when you press Connect Hevy or open a file, and only to show you your own history. Under the GDPR that is Article 6(1)(b). You can stop at any time.</p>
+<h2>How to delete everything</h2>
+<p>Open your log, press your name in the corner, then Disconnect and delete. That clears the cookies and the log in this browser right away. We have no copy to delete. If you used Old Max on a second device, do the same there.</p>
+<h2>The numbers on the front page</h2>
+<p>They come from 52 training logs that their owners published on GitHub, measured once. We publish only totals and don't name anyone. No visitor's log was used for them.</p>
+<h2>Questions</h2>
+<p>Write to us at <a href="https://github.com/blamy11-z/old-max/issues">github.com/blamy11-z/old-max/issues</a>. Please don't post private data there. If this page changes, the date below changes with it.</p>
+<p class="small">In force since Dec 24, 2026</p>
+</main>
+<footer class="foot"><p>Old Max is an independent companion for Hevy. Hevy did not make it and does not endorse it.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
+</body>
+</html>

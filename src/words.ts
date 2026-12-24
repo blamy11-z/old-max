@@ -1,0 +1,55 @@
+import type { Chapter } from "./core/chapters.ts";
+import { type Bio, isOld, type Lift, type Session, WARM } from "./core/lives.ts";
+import type { Unit } from "./core/types.ts";
+import { dateLong, dateShort, num, span } from "./core/units.ts";
+
+const ORD = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+export const nth = (i: number) => ORD[i] ?? `${i + 1}th`;
+export const reps = (n: number) => `${n} rep${n === 1 ? "" : "s"}`;
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** "Bench Press (Barbell)" is how Hevy files it. People say bench press. */
+export const plain = (title: string) => title.replace(/\s*\((barbell|dumbbell|cable|machine|kettlebell|smith machine)\)\s*$/i, "");
+
+/** What a weight is on a given day, and the words around it. */
+export interface Standing { word: string; note: string; heat: number; hot: boolean }
+export function standing(lift: Lift, w: number, i: number): Standing {
+  const s = lift.sessions[i]!, reign = lift.reigns.find((r) => r.w === w) ?? null, heat = w / s.best;
+  const set = s.sets.findIndex((x) => x.w === w), here = set >= 0 ? s.sets[set]! : null;
+  const did = here ? `${reps(Math.max(...s.sets.filter((x) => x.w === w).map((x) => x.reps)))}, ${nth(set)} set` : "";
+  const from = reign ? reign.from : lift.reigns.find((r) => r.w >= w)?.from ?? 0;
+  if (i < from) return { word: "too heavy", note: "not lifted yet", heat: Math.max(1.02, heat), hot: true };
+  let last: Session | null = null;
+  for (let k = i; k >= 0 && !last; k--) if (lift.sessions[k]!.sets.some((x) => x.w === w)) last = lift.sessions[k]!;
+  const note = did || (last ? `last lifted ${dateShort(last.t)}` : "not lifted yet");
+  if (reign && (reign.until === null || i < reign.until)) return { word: "your max", note, heat: Math.max(1, heat), hot: true };
+  const way = last?.sets.some((x) => x.w === w && x.role === "way");
+  if (heat >= 0.97) return { word: "heavy again", note, heat, hot: true };
+  return { word: way && heat < WARM ? "your warm-up" : "a work set", note, heat, hot: false };
+}
+
+export interface Line { big: string; small: string }
+export function say(c: Chapter, unit: Unit): Line {
+  const u = ` ${unit}`;
+  switch (c.kind) {
+    case "heaviest": return { big: `${num(c.w)} is your new max`, small: `${reps(c.reps)}. ${num(c.prev)}${u} held the top for ${span(c.held)}.` };
+    case "cooled": return { big: `${num(c.w)} is a set on the way up now`, small: `It was your max on ${dateLong(c.max)}, ${span(c.days)} ago. ${reps(c.reps)}, then on to ${num(c.next)}.` };
+    case "reps": return { big: `${reps(c.reps)} at ${num(c.w)}`, small: `Your most at this weight. It was ${c.prev} on ${dateLong(c.prevT)}.` };
+    case "back": return { big: `${num(c.w)} is back`, small: `${reps(c.reps)}, after ${span(c.days)} without it.` };
+    case "hot": return { big: `${num(c.w)} got heavier`, small: `It is ${Math.round(c.now * 100)}% of what you can lift now. At your best, ${dateLong(c.peakT)}, it was ${Math.round(c.was * 100)}%.` };
+  }
+}
+
+/** A weight's life as short facts: label and value. */
+export function facts(lift: Lift, b: Bio): [string, string][] {
+  const out: [string, string][] = [], end = lift.sessions.length - 1, r = b.reign;
+  if (r) {
+    const from = lift.sessions[r.from]!.t, until = r.until === null ? null : lift.sessions[r.until]!.t;
+    out.push([r.start ? "Where you started" : "Your max", until === null ? `since ${dateLong(from)}` : `${dateLong(from)}, for ${span(Math.max(1, Math.round((until - from) / 86_400_000)))}`]);
+    if (isOld(r, end) && b.cooled) out.push(["First on the way up", `${dateLong(b.cooled)}, ${span(Math.round((b.cooled - from) / 86_400_000))} later`]);
+    else if (isOld(r, end) && b.backed) out.push(["First after the top set", dateLong(b.backed)]);
+  } else out.push(["First lifted", dateLong(b.first.t)]);
+  out.push(["Most reps", `${b.most.reps}, on ${dateLong(b.most.t)}`]);
+  out.push(["Lifted on", `${b.days} day${b.days === 1 ? "" : "s"}, ${b.reps.toLocaleString("en-US")} reps in all`]);
+  out.push(["Last time", `${reps(b.last.reps)} on ${dateLong(b.last.t)}`]);
+  return out;
+}

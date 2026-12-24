@@ -17,7 +17,7 @@
   "setsOnWayOld": 2758,
   "chapterDays": {
     "days": 4125,
-    "with": 2000
+    "with": 1681
   },
   "rpe": {
     "under 70%": {
@@ -42,9 +42,10 @@
     }
   },
   "rpePeople": 7,
+  "rpeSets": 819,
   "forecast": {
     "tried": 109,
-    "medianMissShare": 0.7768595041322314
+    "medianMissPercent": 78
   },
   "oldestDayInLogs": 2181
 }

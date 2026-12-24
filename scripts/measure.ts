@@ -109,7 +109,8 @@ const result = {
   trainingDays: days, trainingDaysWithOldMax: daysWith, setsOnWay, setsOnWayOld, chapterDays,
   rpe: Object.fromEntries(Object.entries(rpe).map(([k, v]) => [k, { sets: v.length, median: median(v), mean: v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : null }])),
   rpePeople: rpePeople.size,
-  forecast: { tried: miss.length, medianMissShare: median(miss) },
+  rpeSets: Object.values(rpe).reduce((a, v) => a + v.length, 0),
+  forecast: { tried: miss.length, medianMissPercent: Math.round((median(miss) ?? 0) * 100) },
   oldestDayInLogs: Math.max(...people.map((p) => daysBetween(p.lifts[0]!.sessions[0]!.t, lastDay(p.lifts[0]!.sessions)))),
 };
 writeFileSync(out, JSON.stringify(result, null, 2) + "\n");

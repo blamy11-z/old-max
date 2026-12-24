@@ -2,26 +2,35 @@ import { HevyDown, type Net, SignedOut } from "./api.ts";
 
 let held: { token: string; until: number } | null = null;
 
+/** Other tabs of this site hear that the person left and drop what they hold. */
+const tabs = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("old-max");
+export function onLeft(then: () => void) {
+  tabs?.addEventListener("message", (e) => { if (e.data === "left") { held = null; then(); } });
+}
+
 /**
  * Hevy refresh tokens work once. Two tabs refreshing together would sign the person out,
- * so every tab asks for a token while holding the same lock.
+ * so every tab asks for a token while holding the same lock. Leaving takes the lock too:
+ * a refresh that is already on its way finishes first and can't bring the cookies back afterwards.
  */
-async function token(): Promise<string> {
+const alone = <T>(work: () => Promise<T>): Promise<T> => (navigator.locks ? navigator.locks.request("old-max-token", work) as Promise<T> : work());
+
+const token = (): Promise<string> => alone(async () => {
   if (held && held.until - Date.now() > 60_000) return held.token;
-  const ask = async () => {
-    const r = await fetch("/api/token", { method: "POST" }).catch(() => null);
-    if (!r) throw new HevyDown("offline");
-    if (r.status === 401) throw new SignedOut("no session");
-    if (!r.ok) throw new HevyDown(`token ${r.status}`);
-    held = (await r.json()) as { token: string; until: number };
-    return held.token;
-  };
-  return navigator.locks ? navigator.locks.request("old-max-token", ask) : ask();
-}
+  const r = await fetch("/api/token", { method: "POST" }).catch(() => null);
+  if (!r) throw new HevyDown("offline");
+  if (r.status === 401) throw new SignedOut("no session");
+  if (!r.ok) throw new HevyDown(`token ${r.status}`);
+  held = (await r.json()) as { token: string; until: number };
+  return held.token;
+});
 
 export const net: Net = { fetch: (...a) => fetch(...a), token, sleep: (ms) => new Promise((r) => setTimeout(r, ms)), now: () => Date.now() };
 
-export async function disconnect(): Promise<void> {
+/** Throws when the cookies could not be cleared, so the page never says "disconnected" while it isn't. */
+export const disconnect = (): Promise<void> => alone(async () => {
   held = null;
-  await fetch("/api/disconnect", { method: "POST" }).catch(() => null);
-}
+  const r = await fetch("/api/disconnect", { method: "POST" }).catch(() => null);
+  if (!r?.ok) throw new HevyDown("still signed in");
+  tabs?.postMessage("left");
+});

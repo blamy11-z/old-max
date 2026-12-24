@@ -1,0 +1,312 @@
+import { FileError, readHevyCsv } from "../core/csv.ts";
+import { DEMO_NAME, demoLog } from "../core/demo.ts";
+import { biography, buildLifts, isOld, type Lift, stories } from "../core/lives.ts";
+import type { Unit } from "../core/types.ts";
+import { dateLong, daysBetween, num, span } from "../core/units.ts";
+import { type Day, dayCard, days, strip } from "../draw/days.ts";
+import { field } from "../draw/field.ts";
+import { chip, css, mark } from "../draw/heat.ts";
+import { iron } from "../draw/iron.ts";
+import { ladder, thenNow } from "../draw/ladder.ts";
+import { story } from "../draw/story.ts";
+import { HevyDown, type Log, NotAllowed, type Progress, SignedOut, sync } from "../hevy/api.ts";
+import { disconnect, net, onLeft } from "../hevy/session.ts";
+import { forget, load, save } from "../hevy/store.ts";
+import { esc, facts, plain } from "../words.ts";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const view = $("view"), bar = $("bar"), status = $("status");
+const UNIT = "old-max-unit";
+const FRESH_FOR = 10 * 60_000;
+
+let log: Log | null = null, unit: Unit = "lb", lifts: Lift[] = [], all: Day[] = [], open = 0, stops: (() => void)[] = [], busy = false;
+
+/* ---------- small helpers ---------- */
+const html = (el: HTMLElement, s: string) => { el.innerHTML = s; return el; };
+const find = <T extends HTMLElement>(s: string, from: ParentNode = view) => from.querySelector<T>(s)!;
+const link = (lift: Lift, w?: number) => (w === undefined ? `#/lift/${encodeURIComponent(lift.ex)}` : `#/max/${encodeURIComponent(lift.ex)}/${w}`);
+const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
+const title = (t: string) => { document.title = `${t} · Old Max`; };
+function tell(text: string, button?: { text: string; go: () => void }) {
+  status.hidden = !text;
+  html(status, `<span>${esc(text)}</span>${button ? `<button type="button">${esc(button.text)}</button>` : ""}`);
+  if (button) find("button", status).addEventListener("click", button.go);
+}
+const remember = (u: Unit) => { try { localStorage.setItem(UNIT, u); } catch { /* the choice lasts for this tab */ } };
+const remembered = (): Unit | null => { try { const u = localStorage.getItem(UNIT); return u === "lb" || u === "kg" ? u : null; } catch { return null; } };
+
+/* ---------- the log ---------- */
+function use(next: Log, keep = false) {
+  const day = keep ? all[open]?.id : undefined;
+  log = next; unit = remembered() ?? next.unit;
+  lifts = buildLifts(next.workouts, unit, next.templates);
+  all = days(next.workouts, lifts);
+  open = all.findIndex((d) => d.id === day);
+  if (open < 0) { open = all.length - 1; while (open > 0 && !all[open]!.lifts.length) open--; }
+}
+const why = (e: unknown): string =>
+  e instanceof SignedOut ? "Hevy signed you out."
+  : e instanceof NotAllowed ? "Hevy did not let Old Max read your workouts. Connect again and leave the boxes checked."
+  : e instanceof HevyDown ? "Hevy did not answer. Your log here is unchanged."
+  : "Something broke while reading Hevy. Your log here is unchanged.";
+
+async function read(first: boolean) {
+  if (busy) return;
+  busy = true;
+  try {
+    const old = log?.source === "hevy" ? log : null;
+    if (first) loading({ done: 0, total: 0 });
+    const next = await sync(net, old ?? (await load()), (p) => (first ? loading(p) : tell(p.wait ? "Hevy asked us to slow down. Trying again in a minute." : `Reading Hevy: ${p.done.toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")}.`)));
+    const kept = await save(next), news = next.workouts.length - (old?.workouts.length ?? 0);
+    use(next, !first);
+    tell(kept ? (!first && news > 0 ? `${many(news, "new workout")} from Hevy.` : "") : "This browser would not keep the log. It will be gone when you close the tab.");
+    chrome(); route();
+  } catch (e) {
+    if (first && !log) door(why(e).replace(" Your log here is unchanged.", " Try again in a minute, or open an export file."));
+    else tell(why(e), e instanceof SignedOut || e instanceof NotAllowed ? { text: "Connect again", go: () => location.assign("/api/connect") } : undefined);
+  } finally { busy = false; }
+}
+async function file(f: File) {
+  try {
+    if (f.size > 60 * 1024 * 1024) throw new FileError("That file is too big for a Hevy export.");
+    const r = readHevyCsv(await f.text());
+    if (!r.workouts.length) throw new FileError("There are no workouts in this file.");
+    const next: Log = { source: "file", owner: "", name: "", unit: r.pounds ? "lb" : "kg", workouts: r.workouts, templates: {}, synced: Date.now() };
+    const kept = await save(next);
+    use(next);
+    history.replaceState(null, "", "/app");
+    tell(!kept ? "This browser would not keep the log. It will be gone when you close the tab." : r.skipped ? `${many(r.skipped, "row")} had no date we could read and ${r.skipped === 1 ? "was" : "were"} left out.` : "");
+    chrome(); route();
+  } catch (e) {
+    door(e instanceof FileError ? e.message : "This file could not be read. Export it from Hevy again and pick the new one.");
+  }
+}
+function pickFile() {
+  const i = document.createElement("input");
+  i.type = "file"; i.accept = ".csv,text/csv";
+  i.addEventListener("change", () => { if (i.files?.[0]) void file(i.files[0]); });
+  i.click();
+}
+async function remove() {
+  if (log?.source === "hevy") {
+    try { await disconnect(); } catch { return tell("Hevy is still connected: our server did not answer. Try again in a minute."); }
+  }
+  const gone = await forget();
+  log = null; lifts = []; all = [];
+  history.replaceState(null, "", "/app");
+  tell(""); chrome();
+  door(gone ? "Done. The log is deleted from this browser." : "You are signed out, but this browser refused to delete the log. Clear the data of this site in its settings.");
+}
+
+/* ---------- top bar ---------- */
+function chrome() {
+  if (!log) { html(bar, `<a class="name" href="/">Old Max</a><nav aria-label="Main"><a class="text" href="/">What is this?</a></nav>`); return; }
+  const mine = log.source !== "sample", first = all[0], from = first ? ` since ${dateLong(first.t)}` : "";
+  const who = log.source === "sample" ? `${DEMO_NAME}'s sample log` : log.source === "file" ? "Your export file" : log.name ? `${log.name}'s log` : "Your log";
+  html(bar, `<a class="name" href="/">Old Max</a><nav class="main" aria-label="Main"><a href="#/">Last workout</a><a href="#/lifts">Every lift</a></nav>
+    <details class="menu"><summary>${esc(who)}</summary><div class="drop"><p>${many(all.length, "workout")}${from}. ${log.source === "hevy" ? `Read from Hevy on ${new Date(log.synced).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : log.source === "file" ? `Opened on ${dateLong(log.synced)}. It stays in this browser.` : "Walt is made up. His numbers follow a normal three-year program."}</p>
+    <div id="units"></div><div class="do" style="display:grid;gap:8px">${log.source === "hevy" ? `<button class="btn" data-do="read" type="button">Read Hevy again</button>` : log.source === "file" ? `<button class="btn" data-do="file" type="button">Open a newer file</button>` : `<a class="btn" href="/app">Open my own log</a>`}${mine ? `<button class="btn line" data-do="ask" type="button">${log.source === "hevy" ? "Disconnect and delete" : "Delete this log"}</button>` : ""}</div></div></details>`);
+  const menu = find<HTMLDetailsElement>("details", bar), units = $("units"), box = find(".do", bar);
+  units.className = "switch";
+  html(units, (["lb", "kg"] as Unit[]).map((u) => `<button type="button" data-u="${u}" aria-pressed="${u === unit}">${u === "lb" ? "Pounds" : "Kilograms"}</button>`).join(""));
+  units.addEventListener("click", (e) => { const u = (e.target as HTMLElement).dataset.u as Unit | undefined; if (!u || u === unit || !log) return; remember(u); use(log, true); chrome(); if (location.hash.startsWith("#/max")) location.hash = location.hash.replace(/^#\/max\/([^/]+).*/, "#/lift/$1"); else route(); });
+  box.addEventListener("click", (e) => {
+    const d = (e.target as HTMLElement).dataset.do;
+    if (d === "read") { menu.open = false; void read(false); }
+    if (d === "file") { menu.open = false; pickFile(); }
+    if (d === "ask") html(box, `<p>${log!.source === "hevy" ? "This signs Old Max out of Hevy and deletes the log from this browser. Nothing changes in Hevy." : "This deletes the log from this browser. Your file stays where it is."}</p><button class="btn" data-do="gone" type="button">Yes, delete it</button><button class="btn line" data-do="keep" type="button">Keep it</button>`);
+    if (d === "gone") void remove();
+    if (d === "keep") chrome();
+  });
+}
+document.addEventListener("click", (e) => { const m = bar.querySelector("details"); if (m?.open && !e.composedPath().includes(m)) m.open = false; });
+document.addEventListener("keydown", (e) => { const m = bar.querySelector("details"); if (e.key === "Escape" && m?.open) { m.open = false; m.querySelector("summary")!.focus(); } });
+
+/* ---------- no log yet ---------- */
+const clear = () => { stops.forEach((s) => s()); stops = []; };
+const LOADS: Record<Unit, number[]> = { lb: [45, 65, 95, 135, 155, 185, 225, 275, 315, 365, 405], kg: [20, 30, 40, 60, 70, 80, 100, 120, 140, 160, 180] };
+const barbell = (w: number, u: Unit = "lb") => iron(w, { gear: "barbell", unit: u, big: true, ratio: innerWidth < 640 ? 2.85 : 4.3 });
+
+function door(note = "") {
+  clear(); chrome(); title("Open my log");
+  html(view, `<section class="door"><div class="say"><h1 class="huge">The bar is empty</h1><p>Load your log and see which old maxes are your warm-up now.</p></div><div class="ironbox">${barbell(45)}</div>
+    ${note ? `<p class="note2" role="alert">${esc(note)}</p>` : ""}
+    <div class="doors">
+      <div class="first"><h2>Connect Hevy</h2><p>You sign in on hevy.com. Old Max can read your workouts and can't change them.</p><a class="btn" href="/api/connect">Connect Hevy</a></div>
+      <div id="drop"><h2>Open an export file</h2><p>In the Hevy app: Profile, Settings, Export &amp; Import Data, Export Workouts. The file never leaves this device.</p><button class="btn line" id="pick" type="button">Choose the file</button></div>
+      <div><h2>Look at Walt's log</h2><p>A made-up lifter with three years of training. Everything works, nothing to sign.</p><a class="btn line" href="/app?log=sample">Open Walt's log</a></div>
+    </div></section>`);
+  $("pick").addEventListener("click", pickFile);
+  const box = $("drop"), over = (on: boolean) => (e: DragEvent) => { e.preventDefault(); box.classList.toggle("over", on); };
+  view.ondragover = over(true); view.ondragleave = over(false);
+  view.ondrop = (e) => { over(false)(e); const f = e.dataTransfer?.files[0]; if (f && !log) void file(f); };
+}
+function loading(p: Progress) {
+  const k = p.total ? p.done / p.total : 0, w = LOADS.lb[Math.floor(k * 10)]!;
+  let box = view.querySelector<HTMLElement>(".loading");
+  if (!box) {
+    clear(); chrome(); title("Reading Hevy");
+    html(view, `<section class="door loading"><div class="say"><h1 class="huge">Loading the bar</h1><p class="count" role="status"></p></div><div class="ironbox"></div></section>`);
+    box = find(".loading");
+  }
+  find(".count", box).textContent = p.wait ? `Hevy asked us to slow down. Trying again in a minute. ${p.done.toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")} so far.` : p.total ? `${p.done.toLocaleString("en-US")} of ${many(p.total, "workout")}` : "Asking Hevy for your workouts";
+  const iron = find(".ironbox", box);
+  if (iron.dataset.w !== String(w)) { iron.dataset.w = String(w); html(iron, barbell(w)); }
+}
+
+/* ---------- views ---------- */
+async function savePicture(button: HTMLButtonElement, lift: Lift, w: number) {
+  const words = button.textContent;
+  button.disabled = true; button.textContent = "Drawing";
+  try {
+    const { picture } = await import("../draw/picture.ts");
+    const png = new File([await picture(lift, w, unit)], `old-max-${num(w)}.png`, { type: "image/png" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [png] })) await navigator.share({ files: [png] });
+    else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(png); a.download = png.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 20_000);
+    }
+    button.textContent = "Saved";
+  } catch (e) { button.textContent = (e as Error).name === "AbortError" ? words : "Could not draw it"; }
+  button.disabled = false;
+  setTimeout(() => { button.textContent = words; }, 2600);
+}
+
+/** The full-height story of one weight, with the other old maxes of the lift one tap away. */
+function hero(box: HTMLElement, lift: Lift, start: number, others: number[], more: string) {
+  const end = lift.sessions.length - 1, name = esc(plain(lift.title)), list = [...new Set([...others, start])].sort((a, b) => a - b).slice(-9);
+  html(box, `<div class="stage"></div><div class="acts">${list.length > 1 ? `<div class="chain" role="group" aria-label="Other weights that were your max">${list.map((w) => `<button type="button" data-w="${w}">${num(w)}</button>`).join("")}</div>` : ""}<button class="btn" type="button">Save as a picture</button>${more}</div>`);
+  const stage = find(".stage", box), save = find<HTMLButtonElement>(".btn", box);
+  let w = start, now: { end: () => void } | null = null;
+  const show = (next: number, play: boolean) => {
+    w = next; now?.end();
+    const r = lift.reigns.find((x) => x.w === w);
+    const lead = r && r.until === null ? `${name}. Nothing heavier in your log so far.`
+      : r && isOld(r, end) ? `${name}. It was the most you could lift for ${span(Math.max(1, daysBetween(lift.sessions[r.from]!.t, lift.sessions[r.until!]!.t)))}. Drag to watch it get lighter.` : `${name}. Drag through every day you lifted it.`;
+    now = story(stage, { lift, w, unit, page: [box, bar], level: 1, play, lead, tag: log?.source === "sample" ? "Sample log." : undefined });
+    box.querySelectorAll<HTMLButtonElement>("[data-w]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.w! === w)));
+  };
+  stops.push(() => { now?.end(); ["--bg", "--ink", "--plate"].forEach((p) => bar.style.removeProperty(p)); });
+  box.querySelector(".chain")?.addEventListener("click", (e) => { const v = (e.target as HTMLElement).dataset.w; if (v) show(+v, true); });
+  save.addEventListener("click", () => void savePicture(save, lift, w));
+  show(start, true);
+}
+const maxesOf = (lift: Lift) => lift.reigns.filter((r) => !r.start).map((r) => r.w);
+
+function pickStory(): { lift: Lift; w: number; others: number[] } | null {
+  const last = all[open]?.id, list = stories(lifts), s = list.find((x) => x.now.wid === last) ?? list[0];
+  if (s) return { lift: s.lift, w: s.reign.w, others: maxesOf(s.lift).filter((w) => s.now.sets.some((x) => x.w === w)) };
+  const lift = lifts[0], top = lift?.reigns.at(-1);
+  return lift && top ? { lift, w: top.w, others: [] } : null;
+}
+
+function home() {
+  title("Last workout");
+  const pick = pickStory();
+  if (!pick) {
+    html(view, `<section class="page"><h1>Nothing to follow yet <span>${many(all.length, "workout")} read</span></h1><p class="lead2">Old Max follows weights you can count: barbells, dumbbells, cables, machines. This log has bodyweight, cardio or timed sets only. Lift something with a number on it and come back.</p></section>`);
+    return;
+  }
+  html(view, `<div class="apphero"></div><section class="section" id="workout"><div class="wrap"><div class="dayhead"><h2></h2><div class="walk"><button class="btn line" data-go="-1" type="button">Earlier</button><button class="btn line" data-go="1" type="button">Later</button><canvas aria-hidden="true"></canvas></div></div><div class="workout"></div></div></section>`);
+  hero(find(".apphero"), pick.lift, pick.w, pick.others, `<a class="btn line" href="${link(pick.lift)}">All of ${esc(plain(pick.lift.title))}</a>`);
+  const line = strip(find<HTMLCanvasElement>(".walk canvas"), all, (i) => day(i));
+  stops.push(line.end);
+  let inner: (() => void)[] = [], then = false;
+  stops.push(() => inner.forEach((s) => s()));
+  const [prev, next] = view.querySelectorAll<HTMLButtonElement>("[data-go]");
+  prev!.addEventListener("click", () => day(open - 1)); next!.addEventListener("click", () => day(open + 1));
+  function day(i: number) {
+    open = Math.max(0, Math.min(all.length - 1, i));
+    inner.forEach((s) => s()); inner = [];
+    const d = all[open]!, box = find(".workout");
+    html(find(".dayhead h2"), `${dateLong(d.t)} <span>${esc(d.title || "Workout")}</span>`);
+    prev!.disabled = open === 0; next!.disabled = open === all.length - 1;
+    line.show(open);
+    const left = d.entries.filter((t) => !d.lifts.some((l) => l.lift.title === t));
+    html(box, `<div class="side"><div class="day" aria-live="polite"></div>${left.length ? `<p class="aside">No weight to follow: ${left.map(esc).join(", ")}.</p>` : ""}</div><div class="many">${d.lifts.length ? `<div class="liftrow"><span class="small">Each set next to the day it was your max</span><div class="sw"></div></div>` : ""}${d.lifts.map(({ lift }) => `<div class="one"><div class="liftrow"><a href="${link(lift)}">${esc(plain(lift.title))}</a><span class="small">${unit}</span></div><div class="steps"></div></div>`).join("")}</div>`);
+    dayCard(find(".day", box), d, unit, 6, false);
+    const rungs = d.lifts.map(({ lift, i: k }, n) => ladder(box.querySelectorAll<HTMLElement>(".steps")[n]!, { lift, i: k, unit }));
+    inner.push(...rungs.map((r) => r.end));
+    const sw = box.querySelector<HTMLElement>(".sw");
+    if (sw) {
+      const set = thenNow(sw, "That day", (t) => { then = t; rungs.forEach((r) => r.show(t)); });
+      if (!rungs.some((r) => r.old)) sw.hidden = true; else if (then) set(true);
+    }
+  }
+  day(open);
+}
+
+const oldCount = (l: Lift) => l.reigns.filter((r) => isOld(r, l.sessions.length - 1)).length;
+function every() {
+  title("Every lift");
+  const old = lifts.reduce((n, l) => n + oldCount(l), 0);
+  html(view, `<section class="page"><div class="wrap"><h1>${many(lifts.length, "lift")}. <span>${many(old, "old max", "old maxes")}.</span></h1><p class="lead2">Every weight that was once the most you could do, colored by how close it is to your best today. Orange is still heavy, gray is easy now.</p>
+    <ul class="lifts">${lifts.map((l) => {
+      const best = l.sessions.at(-1)!.best, maxes = l.reigns.filter((r) => !r.start || l.reigns.length === 1), top = l.reigns.at(-1)!, shown = maxes.slice(-8);
+      return `<li><a href="${link(l)}"><span class="t">${esc(plain(l.title))}</span><span class="chain">${maxes.length > shown.length ? `<span class="n">${maxes.length - shown.length} more, then</span>` : ""}${shown.map((r) => { const c = chip(r.w / best); return `<i style="--c:${css(c.bg)};--t:${css(c.ink)}">${num(r.w)}</i>`; }).join("")}</span><span class="n"><b>${num(top.w)} ${unit}</b><br>since ${dateLong(l.sessions[top.from]!.t)}</span></a></li>`;
+    }).join("")}</ul></div></section>`);
+}
+
+function one(lift: Lift) {
+  title(plain(lift.title));
+  const ss = lift.sessions, end = ss.length - 1, best = ss[end]!.best, maxes = lift.reigns.filter((r) => !r.start).reverse(), n = oldCount(lift);
+  html(view, `<section class="page"><div class="wrap"><h1>${esc(plain(lift.title))} <span>${n ? `${many(n, "old max", "old maxes")} in ${many(ss.length, "day")}` : many(ss.length, "day")}</span></h1>
+    <div class="chart"></div><div class="bio"><p class="big"></p><dl></dl></div><div class="acts"><a class="btn watch"></a><button class="btn line" id="play" type="button">Play the whole log</button></div>
+    ${maxes.length ? `<table class="table"><caption class="sr">Every max of this lift</caption><thead><tr><th>Weight, ${unit}</th><th>Your max on</th><th>Held for</th><th>First on the way up</th><th>Most reps</th><th>Of your best today</th><th></th></tr></thead><tbody>${maxes.map((r) => {
+      const b = biography(lift, r.w)!, t = ss[r.from]!.t;
+      return `<tr><td>${num(r.w)}</td><td data-l="Your max on">${dateLong(t)}</td><td data-l="Held for">${r.until === null ? "still is" : span(Math.max(1, daysBetween(t, ss[r.until]!.t)))}</td><td data-l="First on the way up">${b.cooled ? dateLong(b.cooled) : b.backed ? "only after the top set" : "not yet"}</td><td data-l="Most reps">${b.most.reps}, on ${dateLong(b.most.t)}</td><td data-l="Of your best today"><span class="bar" style="width:${Math.round(Math.min(1, b.heatNow) * 74)}px;background:${css(mark(b.heatNow))}"></span>${Math.round(b.heatNow * 100)}%</td><td><a class="text" href="${link(lift, r.w)}">Watch it</a></td></tr>`;
+    }).join("")}</tbody></table>` : `<p class="lead2" style="margin-top:32px">No new max yet since the first two days. Those are you finding a starting weight, so they don't count.</p>`}
+    <p class="aside">Your best is an estimate of one rep from the last twelve weeks of sets: ${num(Math.round(best))} ${unit} today.</p></div></section>`);
+  const show = (w: number) => {
+    find(".bio .big").textContent = num(w);
+    html(find(".bio dl"), facts(lift, biography(lift, w)!).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join(""));
+    const a = find<HTMLAnchorElement>(".watch"), r = lift.reigns.find((x) => x.w === w);
+    a.href = link(lift, w); a.textContent = r && isOld(r, end) ? `Watch ${num(w)} get lighter` : `See ${num(w)} day by day`;
+  };
+  const sel = stories([lift])[0]?.reign.w ?? (lift.reigns.filter((r) => isOld(r, end)).at(-1) ?? lift.reigns.at(-1)!).w;
+  const f = field(find(".chart"), { lift, unit, sel, pick: show });
+  stops.push(f.end); show(f.sel);
+  $("play").addEventListener("click", () => f.play());
+}
+
+function route() {
+  if (!log) return;
+  const [, page, ex, w] = location.hash.split("/"), lift = ex ? lifts.find((l) => l.ex === decodeURIComponent(ex)) : undefined;
+  clear();
+  view.ondragover = view.ondrop = view.ondragleave = null;
+  bar.querySelectorAll<HTMLAnchorElement>("nav a").forEach((a) => { const on = a.getAttribute("href") === (page === "lifts" || page === "lift" || page === "max" ? "#/lifts" : "#/"); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (page === "lifts" && lifts.length) return every();
+  if (page === "lift" && lift) return one(lift);
+  if (page === "max" && lift && lift.sessions.some((s) => s.sets.some((x) => x.w === Number(w)))) {
+    title(`${num(Number(w))}, ${plain(lift.title)}`);
+    html(view, `<div class="apphero"></div>`);
+    return hero(find(".apphero"), lift, Number(w), maxesOf(lift), `<a class="btn line" href="${link(lift)}">All of ${esc(plain(lift.title))}</a>`);
+  }
+  home();
+}
+addEventListener("hashchange", () => { route(); scrollTo(0, 0); view.focus({ preventScroll: true }); });
+onLeft(() => { if (log?.source === "hevy") { log = null; tell(""); door("You disconnected Old Max in another tab. The log is deleted from this browser."); } });
+
+/* ---------- start ---------- */
+const SAID: Record<string, string> = {
+  denied: "You said no on Hevy, so nothing was read.",
+  expired: "That sign-in took too long or was already used. Try once more.",
+  down: "Hevy did not answer. Try again in a minute, or open an export file.",
+  closed: "Signing in with Hevy is not open on this copy of the site yet. An export file does the same job.",
+};
+async function start() {
+  const q = new URLSearchParams(location.search), said = q.get("hevy");
+  if (q.get("log") === "sample") {
+    use({ source: "sample", owner: "", name: DEMO_NAME, unit: "lb", workouts: demoLog(), templates: {}, synced: 0 });
+    chrome(); return route();
+  }
+  if (said) history.replaceState(null, "", "/app");
+  const mine = await load();
+  if (said === "connected") { if (mine?.source === "hevy") log = null; return read(true); }
+  if (!mine) return door(SAID[said ?? ""] ?? "");
+  use(mine); chrome(); route();
+  if (said && SAID[said]) tell(SAID[said]);
+  else if (mine.source === "hevy" && Date.now() - mine.synced > FRESH_FOR) void read(false);
+}
+void start();

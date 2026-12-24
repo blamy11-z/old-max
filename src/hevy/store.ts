@@ -34,7 +34,8 @@ export async function save(log: Log): Promise<boolean> {
   memory = log;
   try { await run("readwrite", (s) => s.put(log, KEY)); return true; } catch { return false; }
 }
-export async function forget(): Promise<void> {
+/** False when the browser refused to delete. The page has to say so instead of claiming the log is gone. */
+export async function forget(): Promise<boolean> {
   memory = null;
-  try { await run("readwrite", (s) => s.delete(KEY)); } catch { /* there was nothing to delete */ }
+  try { await run("readwrite", (s) => s.delete(KEY)); return true; } catch { return false; }
 }
