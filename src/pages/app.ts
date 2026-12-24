@@ -70,7 +70,8 @@ const why = (e: unknown): string =>
   : "Something broke while reading Hevy. Your log here is unchanged.";
 
 const sofar = (p: Progress) => (p.total ? `${p.done.toLocaleString("en-US")} of ${many(p.total, "workout")}` : `${many(p.done, "workout")} so far`);
-async function read(first: boolean) {
+/** `asked` means somebody pressed the button and waits for an answer, even when there is nothing new. */
+async function read(first: boolean, asked = false) {
   if (busy) return;
   busy = true;
   try {
@@ -84,7 +85,7 @@ async function read(first: boolean) {
     });
     const kept = await save(next), news = next.workouts.length - (old?.workouts.length ?? 0);
     use(next, !first);
-    tell(kept ? (!first && news > 0 ? `${many(news, "new workout")} from Hevy.` : "") : "This browser would not keep the log. It will be gone when you close the tab.");
+    tell(kept ? (!first && news > 0 ? `${many(news, "new workout")} from Hevy.` : asked ? "Up to date with Hevy." : "") : "This browser would not keep the log. It will be gone when you close the tab.");
     chrome(); route();
   } catch (e) {
     if (!log) door(why(e).replace(" Your log here is unchanged.", " Try again in a minute, or open an export file."));
@@ -143,7 +144,7 @@ function chrome() {
   units.addEventListener("click", (e) => { const u = (e.target as HTMLElement).dataset.u as Unit | undefined; if (!u || u === unit || !log) return; remember(u); use(log, true); chrome(); if (location.hash.startsWith("#/max")) location.hash = location.hash.replace(/^#\/max\/([^/]+).*/, "#/lift/$1"); else { if (location.hash.startsWith("#/today")) history.replaceState(null, "", location.hash.split("/").slice(0, 3).join("/")); route(); } });
   box.addEventListener("click", (e) => {
     const d = (e.target as HTMLElement).dataset.do;
-    if (d === "read") { menu.open = false; void read(false); }
+    if (d === "read") { menu.open = false; void read(false, true); }
     if (d === "file") { menu.open = false; pickFile(); }
     if (d === "ask") html(box, `<p>${isLinked() ? "This signs Old Max out of Hevy and deletes the log from this browser. Nothing changes in Hevy." : "This deletes the log from this browser. Your file stays where it is."}</p><button class="btn" data-do="gone" type="button">Yes, delete it</button><button class="btn line" data-do="keep" type="button">Keep it</button>`);
     if (d === "gone") void remove();
@@ -234,14 +235,19 @@ function pickStory(): { lift: Lift; w: number; others: number[] } | null {
   return lift && top ? { lift, w: top.w, others: [] } : null;
 }
 
+/** The account or the file opened fine, there is just nothing to follow in it. */
+function blank(h: string, p: string) {
+  title("My log");
+  const file = log?.source === "file";
+  html(view, `<section class="door blank"><div class="say"><h1 class="huge">${h}</h1><p>${p}</p></div><div class="ironbox">${barbell(kit(unit).bar, unit)}</div>
+    <div class="acts"><button class="btn" id="more" type="button">${file ? "Open a newer file" : "Read Hevy again"}</button><a class="btn line" href="/app?log=sample">Look at Walt's log</a></div></section>`);
+  $("more").addEventListener("click", () => { if (file) pickFile(); else void read(false, true); });
+}
 function home() {
-  title("Last workout");
   const pick = pickStory();
-  if (!all.length) { html(view, `<section class="page"><h1>Your Hevy log is empty <span>no workouts yet</span></h1><p class="lead2">Finish a workout in Hevy, then open your name in the corner and press Read Hevy again.</p></section>`); return; }
-  if (!pick) {
-    html(view, `<section class="page"><h1>Nothing to follow yet <span>${many(all.length, "workout")} read</span></h1><p class="lead2">Old Max follows weights you can count: barbells, dumbbells, cables, machines. This log has bodyweight, cardio or timed sets only. Lift something with a number on it and come back.</p></section>`);
-    return;
-  }
+  if (!all.length) return blank("No workouts yet", "Your Hevy log is empty. Finish a workout in Hevy, then read it again here.");
+  if (!pick) return blank("Nothing to follow yet", `${many(all.length, "workout")} read, with bodyweight, cardio or timed sets only. Old Max follows weights you can count, so lift something with a number on it.`);
+  title("Last workout");
   html(view, `<div class="apphero heated"></div><section class="section" id="workout"><div class="wrap"><div class="dayhead"><h2></h2><div class="walk"><button class="btn line" data-go="-1" type="button">Earlier</button><button class="btn line" data-go="1" type="button">Later</button><canvas aria-hidden="true"></canvas></div></div><div class="workout"></div></div></section>`);
   hero(find(".apphero"), pick.lift, pick.w, pick.others, `<a class="btn go" href="#/today">Warm up for today</a>`);
   const line = strip(find<HTMLCanvasElement>(".walk canvas"), all, (i) => day(i));

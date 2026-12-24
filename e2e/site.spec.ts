@@ -266,7 +266,14 @@ test.describe("sign-in", () => {
     const bad = clean(page);
     await hevy(page, { list: [] });
     await page.goto("/api/connect");
-    await expect(page.locator("h1")).toContainText("Your Hevy log is empty", { timeout: 20_000 });
+    await expect(page.locator("h1")).toContainText("No workouts yet", { timeout: 20_000 });
+    await expect(page).toHaveTitle("My log · Old Max");
+    const [name, words, buttons] = await Promise.all([".name", ".blank .say", ".blank .acts"].map((s) => page.locator(s).boundingBox()));
+    expect(words!.x).toBeGreaterThanOrEqual(name!.x - 1);
+    expect(Math.abs(words!.x + words!.width / 2 - (buttons!.x + buttons!.width / 2))).toBeLessThan(2);
+    await page.locator("#more").click();
+    await expect(page.getByText("Up to date with Hevy.")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("h1")).toContainText("No workouts yet", { timeout: 20_000 });
     await page.goto("/app?log=sample#/lift/%");
     await expect(page.locator(".apphero h1")).toBeVisible();
     expect(bad).toEqual([]);
