@@ -98,7 +98,8 @@ h3 { font-size: 23px; line-height: 1.2; letter-spacing: -.015em; }
 .when b { display: block; color: var(--ink); font-size: 18px; }
 .row .a { opacity: 0; transform: translateY(8px); }
 .row small .a { color: var(--hot-text, #ff7a45); }
-.row.then { --plate: #f05a22; }
+.row { --plate: var(--cold); }
+.row.then { --plate: var(--hot); }
 .row.then .a { opacity: 1; transform: none; }
 .row.then .n { opacity: 0; transform: translateY(-8px); }
 

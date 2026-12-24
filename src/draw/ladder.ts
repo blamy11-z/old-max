@@ -28,7 +28,7 @@ export function ladder(el: HTMLElement, o: { lift: Lift; i: number; unit: Unit }
       : m && m.until === null ? `<span class="n"><b>Your max now</b> ${m.from === i ? "new that day" : `since ${dateLong(lift.sessions[m.from]!.t)}`}</span>`
       : m && !m.start && m.from === i ? `<span class="n"><b>Your max</b> new that day</span>`
       : m?.start ? `<span class="n">where you started <b>${dateLong(lift.sessions[m.from]!.t)}</b></span>` : `<span class="n">past this weight since <b>${dateLong(r.step.since)}</b></span>`;
-    return `<li class="row${old ? " old" : ""}" data-k="${k}" style="--cold:${css(mark(r.heat))};--plate:${css(mark(r.heat))}"><span class="w">${num(r.w)}<small><span class="n">× ${r.reps.join(", ")}</span>${m && old ? `<span class="a">× ${m.reps}</span>` : ""}</small></span><span class="b"></span><span class="when">${text}</span></li>`;
+    return `<li class="row${old ? " old" : ""}" data-k="${k}" style="--cold:${css(mark(r.heat))}"><span class="w">${num(r.w)}<small><span class="n">× ${r.reps.join(", ")}</span>${m && old ? `<span class="a">× ${m.reps}</span>` : ""}</small></span><span class="b"></span><span class="when">${text}</span></li>`;
   }).join("")}</ol>`;
   const boxes = [...el.querySelectorAll<HTMLElement>(".b")], olds = [...el.querySelectorAll<HTMLElement>(".row.old")];
   let ratio = 0;

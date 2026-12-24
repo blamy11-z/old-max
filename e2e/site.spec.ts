@@ -38,8 +38,12 @@ test.describe("front page", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "When it was the max" }).click();
     await expect(page.locator("#ladder .row.old.then")).toHaveCount(5);
+    // The point of the switch: every old max glows again.
+    const glow = () => page.locator("#ladder .row.old svg > g").evaluateAll((g) => g.map((e) => getComputedStyle(e).fill));
+    await expect.poll(glow).toEqual(Array(5).fill("rgb(240, 90, 34)"));
     await page.getByRole("button", { name: "On Dec 22" }).click();
     await expect(page.locator("#ladder .row.then")).toHaveCount(0);
+    await expect.poll(async () => new Set(await glow()).size).toBe(5);
     await page.locator("#chart").getByRole("button", { name: /^135/ }).click();
     await expect(page.locator("#bio-w")).toHaveText("135");
     await page.getByRole("button", { name: "Show the summer he stopped" }).click();

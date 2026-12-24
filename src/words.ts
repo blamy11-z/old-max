@@ -49,7 +49,7 @@ export function facts(lift: Lift, b: Bio): [string, string][] {
     else if (isOld(r, end) && b.backed) out.push(["First after the top set", dateLong(b.backed)]);
   } else out.push(["First lifted", dateLong(b.first.t)]);
   out.push(["Most reps", `${b.most.reps}, on ${dateLong(b.most.t)}`]);
-  out.push(["Lifted on", `${b.days} day${b.days === 1 ? "" : "s"}, ${b.reps.toLocaleString("en-US")} reps in all`]);
+  out.push(["Lifted on", `${b.days} day${b.days === 1 ? "" : "s"}, ${reps(b.reps)} in all`]);
   out.push(["Last time", `${reps(b.last.reps)} on ${dateLong(b.last.t)}`]);
   return out;
 }
