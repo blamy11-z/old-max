@@ -11,13 +11,14 @@ const SLEEVE = 330;
 
 const plate = (x: number, h: number, t: number, name: string, big: boolean) => {
   const cx = x + t / 2, label = big && t > 40 && h > 200;
-  return `<rect x="${x}" y="${-h / 2}" width="${t}" height="${h}" rx="${Math.min(17, t / 3)}"/>`
+  const body = `x="${x}" y="${-h / 2}" width="${t}" height="${h}" rx="${Math.min(17, t / 3)}"`;
+  return `<rect ${body}/>${big ? `<rect ${body} fill="url(#shade)"/>` : ""}`
     + (t < 24 ? "" : `<g fill="var(--bg)"><g opacity=".34"><rect x="${x + 8}" y="${-h / 2 + 18}" width="2.6" height="${h - 36}"/><rect x="${x + t - 10.6}" y="${-h / 2 + 18}" width="2.6" height="${h - 36}"/></g>`
-      + (label ? `<text x="${cx}" y="${-h / 2 + 62}" text-anchor="middle" font-size="27">${name}</text><rect x="${cx - 3}" y="${-h / 2 + 88}" width="6" height="${h - 122}" rx="3" opacity=".5"/>` : `<rect x="${cx - 2.6}" y="${-h / 2 + 26}" width="5.2" height="${h - 52}" rx="2.6" opacity=".42"/>`) + "</g>");
+      + (label ? `<text x="${cx}" y="${-h / 2 + 62}" text-anchor="middle" font-size="27" fill="#1c0e08">${name}</text><rect x="${cx - 3}" y="${-h / 2 + 88}" width="6" height="${h - 122}" rx="3" opacity=".5"/>` : `<rect x="${cx - 2.6}" y="${-h / 2 + 26}" width="5.2" height="${h - 52}" rx="2.6" opacity=".42"/>`) + "</g>");
 };
 
-function barbell(w: number, unit: Unit, wide: number, big: boolean): string {
-  const load = plates(w, unit), inner = SLEEVE;
+function barbell(w: number, unit: Unit, wide: number, big: boolean, side = plates(w, unit).side): string {
+  const load = { side }, inner = SLEEVE;
   const total = load.side.reduce((s, p) => s + SIZE[unit][p]![1] + 6, 0), k = Math.min(1, 250 / Math.max(1, total));
   let left = "", right = "", x = inner - 32;
   for (const p of load.side) {
@@ -31,7 +32,7 @@ function barbell(w: number, unit: Unit, wide: number, big: boolean): string {
   const knurl = (a: number, b: number) => `<rect x="${a}" y="-12.5" width="${b - a}" height="25" fill="url(#knurl)"/>`;
   return `<rect x="0" y="-24" width="${inner}" height="48" rx="9"/><rect x="${wide - inner}" y="-24" width="${inner}" height="48" rx="9"/>${ring(18)}${ring(wide - 23)}`
     + `<rect x="${g0}" y="-12.5" width="${g1 - g0}" height="25"/><rect x="${g0 - 20}" y="-46" width="26" height="92" rx="9"/><rect x="${g1 - 6}" y="-46" width="26" height="92" rx="9"/>`
-    + `${knurl(g0 + 54, mid - 46)}${knurl(mid + 46, g1 - 54)}${left}${right}`;
+    + `${knurl(g0 + 54, mid - 46)}${knurl(mid + 46, g1 - 54)}${big ? `<g fill="url(#shade)"><rect x="${g0}" y="-12.5" width="${g1 - g0}" height="25"/><rect y="-24" width="${inner}" height="48" rx="9"/><rect x="${wide - inner}" y="-24" width="${inner}" height="48" rx="9"/></g>` : ""}${left}${right}`;
 }
 
 function dumbbell(w: number, unit: Unit, wide: number, big: boolean): string {
@@ -68,16 +69,18 @@ export interface Look {
   /** Width over height of the space it has. The grip takes what is left, plates never stretch. */
   ratio?: number;
   big?: boolean;
+  /** These plates and no others. */
+  side?: number[];
 }
 let drawn = 0;
 export function iron(w: number, look: Look): string {
   // Each drawing owns its grip pattern, or every bar on the page would take the color of the first one.
-  const grip = `knurl${++drawn}`;
+  const grip = `knurl${++drawn}`, shade = `shade${drawn}`;
   const wide = look.gear === "barbell" ? Math.round(Math.max(1340, Math.min(3300, HALF * 2 * (look.ratio ?? 3.75)))) : 1000;
   const big = !!look.big;
-  const inside = look.gear === "barbell" ? barbell(w, look.unit, wide, big) : look.gear === "dumbbell" ? dumbbell(w, look.unit, wide, big)
+  const inside = look.gear === "barbell" ? barbell(w, look.unit, wide, big, look.side) : look.gear === "dumbbell" ? dumbbell(w, look.unit, wide, big)
     : look.gear === "stack" ? stack(w, look.top ?? w, wide) : look.gear === "kettlebell" ? kettlebell(w, look.unit, wide, big) : disc(w, wide);
-  return `<svg class="iron" viewBox="0 ${-HALF} ${wide} ${HALF * 2}" aria-hidden="true"><defs><pattern id="${grip}" width="8" height="25" patternUnits="userSpaceOnUse" y="-12.5"><path d="M0 0L8 25M8 0L0 25" stroke="var(--bg)" stroke-width="2.6" opacity=".5"/></pattern></defs><g fill="var(--plate)">${inside.replaceAll("#knurl", `#${grip}`)}</g></svg>`;
+  return `<svg class="iron" viewBox="0 ${-HALF} ${wide} ${HALF * 2}" aria-hidden="true"><defs><pattern id="${grip}" width="8" height="25" patternUnits="userSpaceOnUse" y="-12.5"><path d="M0 0L8 25M8 0L0 25" stroke="var(--bg)" stroke-width="2.6" opacity=".5"/></pattern>${big ? `<linearGradient id="${shade}" x2="0" y2="1"><stop offset=".3" stop-opacity="0"/><stop offset="1" stop-opacity=".42"/></linearGradient>` : ""}</defs><g fill="var(--plate)">${inside.replaceAll("#knurl", `#${grip}`).replaceAll("#shade", `#${shade}`)}</g></svg>`;
 }
 
 /** What a person would say is on the bar. */

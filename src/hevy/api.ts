@@ -28,8 +28,12 @@ export interface Net {
   now: () => number;
 }
 export interface Progress {
+  /** Workouts read so far. */
   done: number;
+  /** Workouts in the account, 0 until Hevy has said. */
   total: number;
+  /** How far along the reading is, 0 to 1. */
+  share: number;
   /** Seconds until the next try, when Hevy asked us to slow down. */
   wait?: number;
 }
@@ -38,8 +42,8 @@ export class SignedOut extends Error {}
 export class NotAllowed extends Error {}
 export class HevyDown extends Error {}
 
-async function get<T>(net: Net, path: string, note?: (wait: number) => void): Promise<T> {
-  let retried = 0, waited = 0;
+async function get<T>(net: Net, path: string, note?: (wait: number) => void, patient = true): Promise<T> {
+  let retried = patient ? 0 : 2, waited = patient ? 0 : KNOCKS;
   for (;;) {
     let r: Response;
     try {
@@ -79,18 +83,17 @@ export function slim(w: RawWorkout): Workout | null {
 }
 
 /** Page one says how many pages there are; the rest come a few at a time. */
-async function pages<T extends Paged>(net: Net, path: (page: number) => string, take: (d: T) => void, say?: (p: Progress) => void, limit = Infinity): Promise<number> {
-  const note = (done: number, total: number) => (wait?: number) => say?.(wait ? { done, total, wait } : { done, total });
-  const first = await get<T>(net, path(1), note(0, 1));
+async function pages<T extends Paged>(net: Net, path: (page: number) => string, take: (d: T) => void, say?: (share: number, wait?: number) => void, limit = Infinity): Promise<number> {
+  const first = await get<T>(net, path(1), (wait) => say?.(0, wait));
   const total = Math.max(1, first.page_count ?? 1);
   take(first);
   if (total > limit) return total;
   let next = 2, done = 1;
-  say?.({ done, total });
+  say?.(done / total);
   await Promise.all(Array.from({ length: Math.min(LANES, total - 1) }, async () => {
     while (next <= total) {
-      take(await get<T>(net, path(next++), (wait) => say?.({ done, total, wait })));
-      say?.({ done: ++done, total });
+      take(await get<T>(net, path(next++), (wait) => say?.(done / total, wait)));
+      say?.(++done / total);
     }
   }));
   return total;
@@ -98,9 +101,11 @@ async function pages<T extends Paged>(net: Net, path: (page: number) => string, 
 
 async function everyWorkout(net: Net, say?: (p: Progress) => void): Promise<Map<string, Workout>> {
   const by = new Map<string, Workout>();
+  let total = 0;
+  if (say) void get<{ workout_count?: number }>(net, "/v1/workouts/count", undefined, false).then((d) => { total = d.workout_count ?? 0; }, () => { /* then the page says how many it has so far */ });
   await pages<Paged & { workouts?: RawWorkout[] }>(net, (p) => `/v1/workouts?page=${p}&pageSize=${PAGE}`, (d) => {
     for (const raw of d.workouts ?? []) { const w = slim(raw); if (w) by.set(w.id, w); }
-  }, say);
+  }, (share, wait) => say?.({ done: by.size, total: total && Math.max(total, by.size), share, ...(wait ? { wait } : {}) }));
   return by;
 }
 
@@ -129,9 +134,11 @@ async function templates(net: Net): Promise<Templates> {
 }
 
 const MINUTE = 60_000;
-export async function sync(net: Net, old: Log | null, say?: (p: Progress) => void): Promise<Log> {
+/** `whose` hears who is signed in before a single workout is read, so the page can drop a log that belongs to somebody else. */
+export async function sync(net: Net, old: Log | null, say?: (p: Progress) => void, whose?: (owner: string) => Promise<void>): Promise<Log> {
   const began = net.now();
   const me = (await get<{ data?: { id?: string; name?: string; username?: string; weight_unit?: string } }>(net, "/v1/user/info")).data ?? {};
+  await whose?.(me.id ?? "");
   // Somebody else may have signed in on this browser since. Their log starts from nothing, never from the last person's.
   const known = old?.source === "hevy" && me.id && old.owner === me.id ? old : null;
   const by = new Map((known?.workouts ?? []).map((w) => [w.id, w]));

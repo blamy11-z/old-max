@@ -4,20 +4,21 @@
   "people": 52,
   "hevyFiles": 21,
   "sets": 103844,
-  "peopleWithCooledMax": 49,
+  "peopleWithCooledMax": 48,
   "peopleWithStoryNow": 45,
-  "cooledMaxes": 772,
-  "medianDays": 31,
-  "quarterDays": 12,
-  "threeQuarterDays": 97,
-  "moreRepsThanOnMaxDay": 471,
+  "oldMaxes": 1969,
+  "cooledMaxes": 717,
+  "medianDays": 36,
+  "quarterDays": 14,
+  "threeQuarterDays": 109,
+  "moreRepsThanOnMaxDay": 443,
   "trainingDays": 4125,
-  "trainingDaysWithOldMax": 1162,
-  "setsOnWay": 9450,
-  "setsOnWayOld": 2758,
+  "trainingDaysWithOldMax": 1113,
+  "warmUps": 8914,
+  "warmUpsOld": 2495,
   "chapterDays": {
     "days": 4125,
-    "with": 1681
+    "with": 1680
   },
   "rpe": {
     "under 70%": {
@@ -44,8 +45,8 @@
   "rpePeople": 7,
   "rpeSets": 819,
   "forecast": {
-    "tried": 109,
-    "medianMissPercent": 78
+    "tried": 85,
+    "medianMissPercent": 75
   },
   "oldestDayInLogs": 2181
 }

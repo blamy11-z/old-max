@@ -1,7 +1,7 @@
 import type { Gear, SetKind, Templates, Unit, Workout } from "./types.ts";
 import { daysBetween, followable, gearOf, inUnit } from "./units.ts";
 
-/** A set on its way up is one that a heavier set follows on the same day. That is all "warm-up" means here. */
+/** "way": a heavier set follows on the same day. "back": the heavy one is already done. */
 export type Role = "top" | "way" | "back";
 
 export interface LiftSet {
@@ -43,8 +43,13 @@ export interface Lift {
 }
 
 const WINDOW = 84;
-/** Under this share of your best, a set on the way up is what people call a warm-up. */
+/** The one meaning of "warm-up" here: a heavier set follows that day, and the weight is under this share of your best. */
 export const WARM = 0.8;
+let line = WARM;
+export const warmLine = () => line;
+/** People draw that line in different places, so the page can move it. */
+export const setWarmLine = (share: number) => { line = share; };
+export const isWarm = (x: LiftSet) => x.role === "way" && x.heat < line;
 /** Epley. Past twelve reps the formula stops meaning much, so longer sets count as twelve. */
 export const single = (w: number, reps: number) => (reps <= 1 ? w : w * (1 + Math.min(reps, 12) / 30));
 
@@ -117,8 +122,10 @@ export interface Bio {
   w: number;
   first: { t: number; reps: number };
   reign: Reign | null;
-  /** First day a heavier set followed it, after it had been your max. */
+  /** First day it was a warm-up, after it had been your max. */
   cooled: number | null;
+  /** A heavier set has followed it since, whatever share of the best it was. */
+  passed: boolean;
   /** First day it was only a lighter set after the heavy one. */
   backed: number | null;
   most: { t: number; reps: number };
@@ -138,9 +145,10 @@ export function biography(lift: Lift, w: number): Bio | null {
     if (!here.length) return;
     const reps = Math.max(...here.map((x) => x.reps));
     const role: Role = here.some((x) => x.role === "top") ? "top" : here.some((x) => x.role === "way") ? "way" : "back";
-    bio ??= { w, first: { t: s.t, reps }, reign, cooled: null, backed: null, most: { t: s.t, reps }, last: { t: s.t, reps, role }, days: 0, reps: 0, heatThen: here[0]!.heat, heatNow: 0 };
+    bio ??= { w, first: { t: s.t, reps }, reign, cooled: null, passed: false, backed: null, most: { t: s.t, reps }, last: { t: s.t, reps, role }, days: 0, reps: 0, heatThen: here[0]!.heat, heatNow: 0 };
     if (reps > bio.most.reps) bio.most = { t: s.t, reps };
-    if (role === "way" && bio.cooled === null && isOld(reign, i)) bio.cooled = s.t;
+    if (bio.cooled === null && isOld(reign, i) && here.some(isWarm)) bio.cooled = s.t;
+    if (role === "way" && isOld(reign, i)) bio.passed = true;
     if (role === "back" && bio.backed === null && isOld(reign, i)) bio.backed = s.t;
     bio.last = { t: s.t, reps, role };
     bio.days++;
@@ -150,7 +158,7 @@ export function biography(lift: Lift, w: number): Bio | null {
   return bio;
 }
 
-/** Days from "heaviest ever" to "a set on the way up", for every old max of a lift that got there. */
+/** Days from "heaviest ever" to warm-up, for every old max of a lift that got there. */
 export function coolDays(lift: Lift): number[] {
   return lift.reigns
     .filter((r) => !r.start)
@@ -176,7 +184,7 @@ export interface Story {
 }
 
 const FRESH = 120, LASTED = 14;
-/** Lifts with an old max you now pass on the way up, best story first. Each lift tells the heaviest weight that has become a warm-up. */
+/** Lifts with an old max that heavier sets now follow, best story first. Each lift tells the heaviest weight that has become a warm-up. */
 export function stories(lifts: Lift[]): Story[] {
   const end = Math.max(0, ...lifts.map((l) => l.sessions.at(-1)?.t ?? 0));
   const out: Story[] = [];
@@ -194,7 +202,7 @@ export function stories(lifts: Lift[]): Story[] {
         const score = (heatThen - set.heat) * 100 + (reign.reps <= 1 ? 14 : reign.reps <= 3 ? 9 : reign.reps <= 5 ? 4 : 0)
           + (lift.gear === "barbell" ? 10 : 0) + Math.min(daysBetween(then.t, now.t), 730) / 60 + Math.max(0, Math.min(set.reps - reign.reps, 8));
         // The best story is a real max that lasted, and is a warm-up now. Three days on top is a stop on the way.
-        const lasted = daysBetween(then.t, lift.sessions[reign.until]!.t) >= LASTED, rank = (set.heat < WARM ? 2 : 0) + (lasted ? 1 : 0);
+        const lasted = daysBetween(then.t, lift.sessions[reign.until]!.t) >= LASTED, rank = (isWarm(set) ? 2 : 0) + (lasted ? 1 : 0);
         const had = bestOfLift as Story | null;
         if (!had || rank > had.rank || (rank === had.rank && (rank >= 2 ? reign.w > had.reign.w : score > had.score))) bestOfLift = { lift, reign, then, now, set, score, rank };
         break;

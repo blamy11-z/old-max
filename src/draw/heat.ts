@@ -1,7 +1,21 @@
 type RGB = readonly [number, number, number];
+type Lab = readonly [number, number, number];
 const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as unknown as RGB;
-export const mix = (a: RGB, b: RGB, k: number): RGB => a.map((v, i) => Math.round(v + (b[i]! - v) * k)) as unknown as RGB;
 export const css = (c: RGB) => `rgb(${c.join(" ")})`;
+
+/* Colors are mixed the way the eye sees them (OKLab). Halfway from orange to gray stays warm instead of going muddy. */
+const lin = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const gam = (v: number) => Math.round(255 * Math.max(0, Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
+function lab(c: RGB): Lab {
+  const [r, g, b] = c.map(lin) as [number, number, number];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+function rgb([L, a, b]: Lab): RGB {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [gam(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), gam(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), gam(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)];
+}
+export const mix = (a: RGB, b: RGB, k: number): RGB => { const p = lab(a), q = lab(b); return rgb([0, 1, 2].map((i) => p[i]! + (q[i]! - p[i]!) * k) as unknown as Lab); };
 const ramp = (stops: [number, string][]) => {
   const s = stops.map(([k, c]) => [k, hex(c)] as const);
   return (h: number): RGB => {
@@ -11,29 +25,20 @@ const ramp = (stops: [number, string][]) => {
   };
 };
 
-/** The page around one weight. 1 is "the most you could lift that day", past 1 it is out of reach. */
-export const ground = ramp([[0.62, "#1f1819"], [0.76, "#2a1f1f"], [0.84, "#6a2718"], [0.92, "#bd3f17"], [1, "#f05a22"], [1.35, "#f7a13d"], [2, "#f9d27e"]]);
-/** The same heat for small marks on dark iron: cold ones have to stay visible. */
-export const mark = ramp([[0.4, "#6f625c"], [0.6, "#85756d"], [0.74, "#94705f"], [0.85, "#c0623a"], [0.94, "#ea5a24"], [1, "#ff6a2e"]]);
+/** The room around the bar. The iron carries the heat, the room only warms up a little, so the text never has to change color. */
+export const ground = ramp([[0.7, "#2a1f1f"], [0.82, "#3a231d"], [0.92, "#5c2a1a"], [1, "#7d3219"], [1.5, "#8a3f1f"]]);
+/** The bar itself, from cold steel to just out of the fire. */
+export const metal = ramp([[0.7, "#cbc2ba"], [0.79, "#cdb3a3"], [0.86, "#d99570"], [0.93, "#ea844d"], [1, "#fb8b47"], [1.4, "#ffc07a"]]);
+/** The same heat for lines and chips on dark iron. */
+export const mark = ramp([[0.45, "#6f625c"], [0.6, "#84736b"], [0.74, "#988178"], [0.83, "#b27556"], [0.92, "#dc703a"], [1, "#fb8b47"]]);
 
-const lum = (c: RGB) => c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i]!, 0);
 export const INK: RGB = hex("#1c0e08"), CHALK: RGB = hex("#f6ece4");
-const IRON: RGB = hex("#e9ded4");
-
 /** A chip behind a number. Cold ones are darkened so that light text reads on all of them. */
-export const chip = (h: number): { bg: RGB; ink: RGB } => (h < 0.85 ? { bg: mix(mark(h), hex("#2a1f1f"), 0.36), ink: CHALK } : { bg: mark(h), ink: INK });
+export const chip = (h: number): { bg: RGB; ink: RGB } => (h < 0.88 ? { bg: mix(mark(h), hex("#2a1f1f"), 0.45), ink: CHALK } : { bg: mark(h), ink: INK });
 
-/** Whichever of the two inks reads better on this color. */
-const readable = (c: RGB): RGB => ((lum(c) + 0.05) / (lum(INK) + 0.05) >= (lum(CHALK) + 0.05) / (lum(c) + 0.05) ? INK : CHALK);
-
-/** Page, text and iron for one moment. Whichever text color reads better on that page wins. */
-export function weather(h: number): { bg: RGB; ink: RGB; plate: RGB } {
-  const bg = ground(h), ink = readable(bg);
-  return { bg, ink, plate: ink === INK ? INK : mix(bg, IRON, 0.84) };
-}
+export const weather = (h: number): { bg: RGB; ink: RGB; plate: RGB } => ({ bg: ground(h), ink: CHALK, plate: metal(h) });
 export function paint(el: HTMLElement, h: number) {
   const w = weather(h);
   el.style.setProperty("--bg", css(w.bg));
-  el.style.setProperty("--ink", css(w.ink));
   el.style.setProperty("--plate", css(w.plate));
 }

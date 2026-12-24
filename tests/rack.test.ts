@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { demoLog } from "../src/core/demo.ts";
+import { buildLifts, type Lift, setWarmLine, WARM, biography } from "../src/core/lives.ts";
+import { change, judge, meetings, neighbors, warmUp } from "../src/core/rack.ts";
+import type { Workout } from "../src/core/types.ts";
+import { loadable, plates, setKit, toKg } from "../src/core/units.ts";
+
+const T0 = Date.UTC(2026, 0, 5, 18), DAY = 86_400_000;
+const day = (n: number, ...sets: [number, number][]): Workout => ({ id: `d${n}`, title: "Push", t: T0 + n * DAY, entries: [{ ex: "bench", title: "Bench Press (Barbell)", sets: sets.map(([w, reps]) => ({ kg: toKg(w, "lb"), reps, kind: "normal", rpe: null })) }] });
+const lift = (...d: Workout[]): Lift => buildLifts(d, "lb")[0]!;
+afterEach(() => { setKit("lb", null); setKit("kg", null); setWarmLine(WARM); });
+
+describe("the way up", () => {
+  const l = lift(day(0, [95, 5]), day(3, [115, 5]), day(7, [95, 8], [115, 5], [135, 5]), day(14, [95, 5], [125, 3], [155, 3], [135, 8]), day(21, [45, 10], [185, 1]));
+  it("copies the warm-up of the last day at that weight", () => {
+    expect(warmUp(l, 155, "lb")).toMatchObject({ from: { t: T0 + 14 * DAY, top: 155 }, rungs: [{ w: 95, reps: 5 }, { w: 125, reps: 3 }] });
+    expect(warmUp(l, 135, "lb").from).toEqual({ t: T0 + 7 * DAY, top: 135 });
+  });
+  it("takes the nearest day when the weight is new, and never goes past the weight", () => {
+    const w = warmUp(l, 165, "lb");
+    expect(w.from!.top).toBe(155);
+    expect(w.rungs.every((r) => r.w < 165)).toBe(true);
+  });
+  it("says so when there is nothing to copy", () => {
+    const w = warmUp(l, 185, "lb");
+    expect(w.from).toBeNull();
+    expect(w.rungs.map((r) => r.w)).toEqual([45, 85, 120, 150, 165]);
+    expect(w.rungs.every((r, i, a) => !i || r.w > a[i - 1]!.w)).toBe(true);
+    expect(warmUp(l, 45, "lb").rungs).toEqual([]);
+  });
+  it("asks for two easy sets, not five, on a machine", () => {
+    const curl = buildLifts([0, 3, 6].map((n) => ({ ...day(n), entries: [{ ex: "curl", title: "Leg Curl (Machine)", sets: [{ kg: toKg(100, "lb"), reps: 8, kind: "normal" as const, rpe: null }] }] })), "lb")[0]!;
+    expect(warmUp(curl, 100, "lb")).toMatchObject({ from: null, rungs: [{ w: 50, reps: 10 }, { w: 75, reps: 5 }] });
+  });
+  it("dates the steps that were a max once", () => {
+    const w = warmUp(l, 155, "lb");
+    expect(w.rungs.map((r) => r.max?.w ?? null)).toEqual([null, null]); // 95 is where the lifter started, 125 was never the top
+    const bench = buildLifts(demoLog(), "lb").find((x) => x.ex === "bench")!;
+    expect(warmUp(bench, 245, "lb").rungs.some((r) => r.max)).toBe(true);
+  });
+  it("gives steps that can be loaded, for every lift of the sample at every weight", () => {
+    for (const x of buildLifts(demoLog(), "lb")) for (let w = 10; w <= 500; w += 5) {
+      const r = warmUp(x, w, "lb");
+      expect(r.rungs.every((s, i, a) => s.w > 0 && s.w < w && s.reps > 0 && (!i || s.w > a[i - 1]!.w))).toBe(true);
+    }
+  });
+});
+
+describe("the set just done", () => {
+  const l = lift(day(0, [95, 5]), day(3, [115, 5]), day(7, [135, 3]), day(14, [135, 5], [145, 1]), day(21, [135, 4]));
+  it("stands against every set at the same weight", () => {
+    expect(judge(l, 135, 6).verdict).toEqual({ kind: "most", prev: 5, t: T0 + 14 * DAY });
+    expect(judge(l, 135, 5).verdict).toMatchObject({ kind: "tie" });
+    expect(judge(l, 135, 2).verdict).toMatchObject({ kind: "short", by: 3, most: 5 });
+    expect(judge(l, 155, 1).verdict).toEqual({ kind: "max", prev: 145 });
+    expect(judge(l, 125, 5).verdict).toEqual({ kind: "first" });
+  });
+  it("remembers the last days with a weight and its neighbors", () => {
+    expect(meetings(l, 135).map((m) => [(m.t - T0) / DAY, m.sets.map((s) => s.reps)])).toEqual([[21, [4]], [14, [5]], [7, [3]]]);
+    expect(neighbors(l, 125)).toEqual({ below: 115, above: 135 });
+    expect(neighbors(l, 500)).toEqual({ below: 145, above: null });
+  });
+});
+
+describe("your own gym", () => {
+  it("finds a pile even when the biggest plate first would get stuck", () => {
+    setKit("lb", { bar: 45, plates: [35, 25] });
+    expect(plates(145, "lb")).toEqual({ bar: 45, side: [25, 25], rest: 0 });
+    expect(plates(150, "lb")).toMatchObject({ side: [25, 25], rest: 5 });
+    expect(loadable(150, "lb", "barbell")).toBe(145);
+    expect(loadable(160, "lb", "barbell")).toBe(165);
+  });
+  it("counts with another bar, and knows the lightest thing it can load", () => {
+    setKit("lb", { bar: 35, plates: [45, 25, 10, 5] });
+    expect(plates(125, "lb")).toEqual({ bar: 35, side: [45], rest: 0 });
+    expect(loadable(20, "lb", "barbell")).toBe(35);
+    setKit("kg", { bar: 15, plates: [10, 2.5, 0.25] });
+    expect(plates(40.5, "kg")).toEqual({ bar: 15, side: [10, 2.5, 0.25], rest: 0 });
+  });
+  it("agrees with the closest load for every weight", () => {
+    for (const p of [[45, 35, 25, 10, 5, 2.5], [45, 25], [35, 10], [25, 5]]) {
+      setKit("lb", { bar: 45, plates: p });
+      for (let w = 45; w <= 400; w += 2.5) expect(plates(loadable(w, "lb", "barbell"), "lb").rest).toBe(0);
+    }
+  });
+  it("says what to take off and put on", () => {
+    expect(change([25], [45])).toEqual({ off: [25], on: [45] });
+    expect(change([45, 25], [45, 45, 10])).toEqual({ off: [25], on: [45, 10] });
+  });
+  it("moves the first warm-up when the line moves", () => {
+    const bench = buildLifts(demoLog(), "lb").find((x) => x.ex === "bench")!, at = (s: number) => { setWarmLine(s); return biography(bench, 185)!.cooled; };
+    expect(at(0.9)!).toBeLessThan(at(0.8)!);
+    expect(at(0.6)).toBeNull();
+  });
+});

@@ -25,7 +25,7 @@ interface Plan {
   to: number;
   step: number;
   bar: number;
-  /** Loads he stops at on the way up, the ones that are quick to put on the bar. */
+  /** Loads he stops at before the heavy set, the ones that are quick to put on the bar. */
   stops: number[];
   top: [number, number][];
   /** Days he went for one heavy set: week, pounds, reps. */

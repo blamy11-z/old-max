@@ -1,4 +1,4 @@
-import type { Lift } from "./lives.ts";
+import { isWarm, type Lift } from "./lives.ts";
 import { daysBetween } from "./units.ts";
 
 export type Chapter =
@@ -29,7 +29,7 @@ export function chapters(lift: Lift, i: number): Chapter[] {
     const reps = Math.max(...s.sets.filter((y) => y.w === x.w).map((y) => y.reps));
     const days = before.filter((b) => b.sets.some((y) => y.w === x.w));
     const old = lift.reigns.find((r) => r.w === x.w && !r.start && r.from < i && r.until !== null && r.until <= i);
-    if (old && x.role === "way" && !days.some((b) => b.t > lift.sessions[old.from]!.t && b.sets.some((y) => y.w === x.w && y.role === "way"))) {
+    if (old && isWarm(x) && !days.some((b) => b.t > lift.sessions[old.from]!.t && b.sets.some((y) => y.w === x.w && isWarm(y)))) {
       const max = lift.sessions[old.from]!.t;
       out.push({ kind: "cooled", w: x.w, reps, max, days: daysBetween(max, s.t), next: s.top });
       continue;

@@ -25,6 +25,7 @@ export function ladder(el: HTMLElement, o: { lift: Lift; i: number; unit: Unit }
   el.innerHTML = `<ol>${list.map((r, k) => {
     const m = r.step.max, old: boolean = isOld(m, i), then = m && old ? lift.sessions[m.from]!.t : 0;
     const text = old ? `<span class="n">was your max on <b>${dateLong(then)}</b></span><span class="a"><b>${dateLong(then)}</b> the most you had lifted</span>`
+      : m?.start && m.until === null ? `<span class="n"><b>The heaviest so far</b> since ${dateLong(lift.sessions[m.from]!.t)}</span>`
       : m && m.until === null ? `<span class="n"><b>Your max now</b> ${m.from === i ? "new that day" : `since ${dateLong(lift.sessions[m.from]!.t)}`}</span>`
       : m && !m.start && m.from === i ? `<span class="n"><b>Your max</b> new that day</span>`
       : m?.start ? `<span class="n">where you started <b>${dateLong(lift.sessions[m.from]!.t)}</b></span>` : `<span class="n">past this weight since <b>${dateLong(r.step.since)}</b></span>`;
@@ -50,12 +51,20 @@ export function ladder(el: HTMLElement, o: { lift: Lift; i: number; unit: Unit }
   return { show, old: olds.length, end: () => { timers.forEach(clearTimeout); watch.disconnect(); } };
 }
 
+/** Puts the light thumb of a switch under the pressed button. */
+export function thumb(el: HTMLElement) {
+  const place = () => { const b = el.querySelector<HTMLElement>("[aria-pressed=true]"); if (b) { el.style.setProperty("--l", `${b.offsetLeft}px`); el.style.setProperty("--w", `${b.offsetWidth}px`); } };
+  new ResizeObserver(place).observe(el);
+  place();
+  return place;
+}
+
 /** The two-way switch over a ladder. */
 export function thenNow(el: HTMLElement, now: string, change: (then: boolean) => void) {
   el.classList.add("switch");
   el.innerHTML = `<button type="button" aria-pressed="true">${now}</button><button type="button" aria-pressed="false">When it was the max</button>`;
-  const b = [...el.querySelectorAll("button")];
-  const set = (then: boolean) => { b.forEach((x, i) => x.setAttribute("aria-pressed", String((i === 1) === then))); change(then); };
+  const b = [...el.querySelectorAll("button")], place = thumb(el);
+  const set = (then: boolean) => { b.forEach((x, i) => x.setAttribute("aria-pressed", String((i === 1) === then))); place(); change(then); };
   b.forEach((x, i) => x.addEventListener("click", () => set(i === 1)));
   return set;
 }

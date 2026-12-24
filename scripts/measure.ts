@@ -8,7 +8,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chapters } from "../src/core/chapters.ts";
 import { parseCsv, parseWhen, readHevyCsv } from "../src/core/csv.ts";
-import { biography, buildLifts, coolDays, isOld, median, stories, wayUp } from "../src/core/lives.ts";
+import { biography, buildLifts, coolDays, isOld, isWarm, median, stories, wayUp } from "../src/core/lives.ts";
 import type { Unit, Workout } from "../src/core/types.ts";
 import { daysBetween, KG_PER_LB } from "../src/core/units.ts";
 
@@ -64,18 +64,18 @@ const cooled = people.map((p) => p.lifts.flatMap(coolDays));
 const allCool = cooled.flat();
 const lastDay = (l: { t: number }[]) => l.at(-1)!.t;
 
-/** On an average training day, how many weighted exercises contain a set that used to be the heaviest ever? */
-let days = 0, daysWith = 0, setsOnWay = 0, setsOnWayOld = 0;
+/** On how many training days is a warm-up a weight that used to be the heaviest ever? */
+let days = 0, daysWith = 0, warmUps = 0, warmUpsOld = 0;
 const chapterDays = { days: 0, with: 0 };
 for (const p of people) {
   const by = new Map<number, boolean>(), ch = new Map<number, boolean>();
   for (const l of p.lifts) l.sessions.forEach((s, i) => {
     if (i < 10) return;
     const steps = wayUp(l, i);
-    const old = steps.some((x) => x.set.role === "way" && isOld(x.max, i));
+    const old = steps.some((x) => isWarm(x.set) && isOld(x.max, i));
     by.set(s.t, (by.get(s.t) ?? false) || old);
     ch.set(s.t, (ch.get(s.t) ?? false) || chapters(l, i).length > 0);
-    for (const x of steps) if (x.set.role === "way") { setsOnWay++; if (isOld(x.max, i)) setsOnWayOld++; }
+    for (const x of steps) if (isWarm(x.set)) { warmUps++; if (isOld(x.max, i)) warmUpsOld++; }
   });
   days += by.size; daysWith += [...by.values()].filter(Boolean).length;
   chapterDays.days += ch.size; chapterDays.with += [...ch.values()].filter(Boolean).length;
@@ -103,10 +103,10 @@ const result = {
   people: people.length, hevyFiles: has((p) => p.hevy), sets: people.reduce((a, p) => a + p.sets, 0),
   peopleWithCooledMax: has((p) => p.lifts.some((l) => coolDays(l).length > 0)),
   peopleWithStoryNow: has((p) => stories(p.lifts).length > 0),
-  cooledMaxes: allCool.length, medianDays: median(allCool),
+  oldMaxes: people.reduce((a, p) => a + p.lifts.reduce((b, l) => b + l.reigns.filter((r) => isOld(r, l.sessions.length - 1)).length, 0), 0), cooledMaxes: allCool.length, medianDays: median(allCool),
   quarterDays: [...allCool].sort((a, b) => a - b)[allCool.length >> 2], threeQuarterDays: [...allCool].sort((a, b) => a - b)[Math.floor(allCool.length * 0.75)],
   moreRepsThanOnMaxDay: gapBack.filter((b) => b.most.reps > b.reign!.reps).length,
-  trainingDays: days, trainingDaysWithOldMax: daysWith, setsOnWay, setsOnWayOld, chapterDays,
+  trainingDays: days, trainingDaysWithOldMax: daysWith, warmUps, warmUpsOld, chapterDays,
   rpe: Object.fromEntries(Object.entries(rpe).map(([k, v]) => [k, { sets: v.length, median: median(v), mean: v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : null }])),
   rpePeople: rpePeople.size,
   rpeSets: Object.values(rpe).reduce((a, v) => a + v.length, 0),

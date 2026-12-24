@@ -25,22 +25,29 @@ describe("a weight's life", () => {
     expect(isOld(l.reigns[2]!, 4)).toBe(true);
     expect(isOld(l.reigns[4]!, 4)).toBe(false);
   });
-  it("puts the right day next to a set on the way up", () => {
+  it("puts the right day next to a lighter set", () => {
     const [first, top] = wayUp(l);
     expect(first!.set).toMatchObject({ w: 135, reps: 5, role: "way" });
     expect(first!.max).toMatchObject({ w: 135, reps: 1, from: 2 });
     expect(top!.set.role).toBe("top");
   });
+  it("keeps apart a weight that is only used after the heavy set", () => {
+    const b = lift(day(0, [95, 5]), day(3, [115, 5]), day(7, [135, 1]), day(14, [145, 1], [135, 3]));
+    expect(biography(b, 135)).toMatchObject({ cooled: null, passed: false, backed: T0 + 14 * DAY });
+    expect(biography(l, 135)).toMatchObject({ cooled: null, passed: true });
+  });
   it("does not know the future: a day only sees maxes up to itself", () => {
     expect(wayUp(l, 2).at(-1)!.max!.w).toBe(135);
     expect(isOld(wayUp(l, 2).at(-1)!.max, 2)).toBe(false);
   });
-  it("counts the days from max to a set on the way up", () => {
-    expect(coolDays(l)).toEqual([7]);
+  it("calls it a warm-up when a heavier set follows and it is under 80% of the best", () => {
+    expect(coolDays(l)).toEqual([]); // 135 before 145 and 155 is still a work set
+    const later = lift(day(0, [95, 5]), day(3, [115, 5]), day(7, [135, 1]), day(14, [135, 2], [145, 1]), day(28, [135, 5], [175, 1]));
+    expect(coolDays(later)).toEqual([21]);
     expect(biography(l, 135)).toMatchObject({ days: 3, reps: 8, most: { reps: 5 }, last: { reps: 5, role: "way" } });
     expect(biography(l, 200)).toBeNull();
   });
-  it("tells a back-off set from a set on the way up", () => {
+  it("tells a back-off set from one that comes before the heavy set", () => {
     const b = lift(day(0, [95, 5]), day(2, [100, 5]), day(4, [135, 3], [185, 1], [135, 8]));
     expect(b.sessions[2]!.sets.map((s) => s.role)).toEqual(["way", "top", "back"]);
   });
@@ -98,9 +105,10 @@ describe("equipment from a title", () => {
 });
 
 describe("chapters", () => {
-  it("says it once when an old max first becomes a set on the way up", () => {
-    const l = lift(day(0, [95, 5]), day(3, [115, 5]), day(7, [135, 1]), day(14, [145, 1]), day(21, [135, 3], [150, 1]), day(28, [135, 3], [150, 1]));
-    expect(chapters(l, 4).find((c) => c.kind === "cooled")).toMatchObject({ w: 135, days: 14, next: 150 });
+  it("says it once when an old max first becomes a warm-up", () => {
+    const l = lift(day(0, [95, 5]), day(3, [115, 5]), day(7, [135, 1]), day(14, [135, 1], [145, 1]), day(21, [135, 3], [175, 1]), day(28, [135, 3], [175, 1]));
+    expect(chapters(l, 3).some((c) => c.kind === "cooled")).toBe(false);
+    expect(chapters(l, 4).find((c) => c.kind === "cooled")).toMatchObject({ w: 135, days: 14, next: 175 });
     expect(chapters(l, 5).some((c) => c.kind === "cooled")).toBe(false);
   });
   it("says nothing on an ordinary day", () => {

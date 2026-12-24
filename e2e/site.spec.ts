@@ -13,12 +13,13 @@ test.describe("front page", () => {
   test("185 cools from max to warm-up on its own, and the handle takes it back", async ({ page }) => {
     const bad = clean(page);
     await page.goto("/");
-    const head = page.locator("#story h1"), ground = () => page.locator("#top").evaluate((e) => getComputedStyle(e).backgroundColor);
-    await expect(head).toHaveText("185 is your max");
-    const hot = await ground();
-    await expect(head).toHaveText("185 is your warm-up", { timeout: 12_000 });
-    await expect(page.locator("#story .on")).toHaveText("Sample log. Dec 22, 2026: 5 reps, third set");
-    expect(await ground()).not.toBe(hot);
+    const head = page.locator("#story .is"), iron = () => page.locator("#top").evaluate((e) => getComputedStyle(e).getPropertyValue("--plate"));
+    await expect(page.locator("#story h1")).toHaveText("Your old max is your warm-up now.");
+    await expect(head).toHaveText("185 is Walt's max");
+    const hot = await iron();
+    await expect(head).toHaveText("185 is Walt's warm-up", { timeout: 12_000 });
+    await expect(page.locator("#story .on")).toHaveText("Bench press, Dec 22, 2026: 5 reps, third set");
+    expect(await iron()).not.toBe(hot);
     await page.locator("#story input").focus();
     await page.keyboard.press("ArrowLeft");
     await expect(page.locator("#story .on")).toContainText("Dec 15, 2026");
@@ -32,7 +33,7 @@ test.describe("front page", () => {
     await expect(page.locator("#ladder .row")).toHaveCount(6);
     await expect(page.locator("#ladder .row.old")).toHaveCount(5);
     await expect(page.locator("#discs span")).toHaveCount(52);
-    await expect(page.locator("#discs span:not(.no)")).toHaveCount(49);
+    await expect(page.locator("#discs span:not(.no)")).toHaveCount(48);
   });
   test("every button changes something", async ({ page }) => {
     await page.goto("/");
@@ -40,7 +41,7 @@ test.describe("front page", () => {
     await expect(page.locator("#ladder .row.old.then")).toHaveCount(5);
     // The point of the switch: every old max glows again.
     const glow = () => page.locator("#ladder .row.old svg > g").evaluateAll((g) => g.map((e) => getComputedStyle(e).fill));
-    await expect.poll(glow).toEqual(Array(5).fill("rgb(240, 90, 34)"));
+    await expect.poll(glow).toEqual(Array(5).fill("rgb(251, 139, 71)"));
     await page.getByRole("button", { name: "On Dec 22" }).click();
     await expect(page.locator("#ladder .row.then")).toHaveCount(0);
     await expect.poll(async () => new Set(await glow()).size).toBe(5);
@@ -52,6 +53,67 @@ test.describe("front page", () => {
     await expect(page.locator("#day .d")).not.toContainText("Dec 22, 2026");
     await page.locator("#next").click();
     await expect(page.locator("#day")).toContainText("245 is your new max");
+  });
+});
+
+test.describe("before a set", () => {
+  test("goes up step by step, answers the set, and comes back to the same step", async ({ page }) => {
+    const bad = clean(page);
+    await page.goto("/app?log=sample#/today");
+    await expect(page.getByLabel("Today's weight, lb")).toHaveValue("245");
+    await expect(page.locator(".src")).toHaveText("Copied from Dec 22, 2026, your last logged warm-up to 245.");
+    await expect(page.locator(".way li b")).toHaveText(["95", "135", "185", "225", "245"]);
+    await expect(page.locator(".is")).toHaveText("Now 95 × 10");
+    await page.getByRole("button", { name: "Done, next is 135" }).click();
+    await expect(page.locator(".on")).toHaveText("25 off, 45 on, each side");
+    // A phone that locked and reloaded opens on the same step.
+    await page.reload();
+    await expect(page.locator(".is")).toHaveText("Now 135 × 8");
+    await page.locator(".way li").last().getByRole("button").click();
+    await expect(page.locator(".is")).toHaveText("Now 245, your set");
+    const reps = page.locator(".reps");
+    await reps.getByRole("button", { name: "2", exact: true }).click();
+    await expect(page.locator(".verdict")).toContainText("Your most at 245");
+    await reps.getByRole("button", { name: "1", exact: true }).click();
+    await expect(page.locator(".verdict")).toContainText("Level with your most at 245");
+    await page.getByRole("button", { name: "Heavier" }).click();
+    await expect(page.getByLabel("Today's weight, lb")).toHaveValue("250");
+    await expect(page.locator(".verdict")).toBeHidden();
+    await expect(page.locator(".knows")).toHaveText("You have never lifted this. Your max is 245.");
+    await reps.getByRole("button", { name: "1", exact: true }).click();
+    await expect(page.locator(".verdict")).toContainText("250 is your new max");
+    expect(bad).toEqual([]);
+  });
+  test("takes any number typed, any lift, and says what the plates can't make", async ({ page }) => {
+    await page.goto("/app?log=sample#/today/bench/225");
+    const w = page.getByLabel("Today's weight, lb");
+    await w.fill("212,5"); await w.press("Enter");
+    await expect(page.locator(".knows")).toHaveText("Your plates can't make 212.5. The closest is 210.");
+    await w.fill("heavy"); await w.press("Enter");
+    await expect(w).toHaveValue("212.5");
+    await w.fill("99999"); await w.press("Enter");
+    await expect(w).toHaveValue("2000");
+    await expect(page.locator(".src")).toContainText("No warm-up near this weight in the last year of your log. These steps are ours");
+    await page.getByRole("button", { name: "Deadlift", exact: true }).click();
+    await expect(page.locator(".way h3")).toContainText("The way up to");
+    await page.getByLabel("Another lift").selectOption({ index: 1 });
+    await expect(page.locator(".pick [aria-pressed=true]")).toHaveCount(1);
+    for (const u of ["#/today/nothing/5/2", "#/today/bench/-5/99", "#/today/bench/abc"]) { await page.goto("about:blank"); await page.goto(`/app?log=sample${u}`); await expect(page.locator(".is")).toContainText("Now "); }
+  });
+  test("counts plates for the bar you own, and forgets it on request", async ({ page }) => {
+    await page.goto("/app?log=sample#/gym");
+    await page.locator("[data-set=bar]").getByRole("button", { name: "35", exact: true }).click();
+    await page.locator("[data-set=plate]").getByRole("button", { name: "25", exact: true }).click();
+    await expect(page.locator(".gymbar p")).toHaveText("One of each on a 35 lb bar: 230 lb.");
+    await page.getByRole("slider").fill("70");
+    await expect(page.locator("output")).toHaveText("70%");
+    await page.goto("/app?log=sample#/today/bench/135"); await page.reload();
+    await expect(page.locator(".way li").last()).toContainText("each side");
+    await page.locator(".way li").last().getByRole("button").click();
+    await expect(page.locator(".now svg text", { hasText: /^25$/ })).toHaveCount(0);
+    await page.goto("/app?log=sample#/gym");
+    await page.getByRole("button", { name: "Back to a standard gym" }).click();
+    await expect(page.locator(".gymbar p")).toContainText("45 lb bar: 290 lb.");
   });
 });
 
@@ -86,7 +148,7 @@ test.describe("sign-in", () => {
     await page.locator(".menu summary").click();
     await page.getByRole("button", { name: "Disconnect and delete" }).click();
     await page.getByRole("button", { name: "Yes, delete it" }).click();
-    await expect(page.locator(".note2")).toContainText("The log is deleted");
+    await expect(page.locator(".note2")).toContainText("signed out of Hevy and the log is deleted");
     expect((await context.cookies()).filter((c) => c.name.startsWith("__Host-"))).toEqual([]);
     await page.reload();
     await expect(page.locator("h1")).toHaveText("The bar is empty");
@@ -101,6 +163,47 @@ test.describe("sign-in", () => {
     await expect(page.locator(".menu summary")).toHaveText("Doreen's log", { timeout: 20_000 });
     await page.locator(".menu summary").click();
     await expect(page.locator(".menu .drop")).toContainText("12 workouts since Jan 9, 2024");
+  });
+  test("not even when Hevy breaks before the new log is read", async ({ page }) => {
+    const h = await hevy(page);
+    await page.goto("/api/connect");
+    await expect(page.locator(".menu summary")).toHaveText("Walt's log", { timeout: 20_000 });
+    for (const broken of ["/v1/user/info", "/v1/workouts"]) {
+      h.who = { id: "doreen", name: "Doreen" }; h.fail = (p) => (p === broken ? 500 : undefined);
+      await page.goto("/api/connect");
+      await expect(page.getByRole("alert")).toContainText("Hevy did not answer", { timeout: 20_000 });
+      await page.goto("/app");
+      await expect(page.locator("h1")).toHaveText("The bar is empty", { timeout: 20_000 });
+      await expect(page.locator(".menu, .apphero, .dayhead")).toHaveCount(0);
+    }
+    const left = await page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("old-max"); q.onsuccess = () => { const g = q.result.transaction("log").objectStore("log").get("mine"); g.onsuccess = () => ok(g.result ?? null); }; }));
+    expect(left).toBeNull();
+  });
+  test("deleting a file log ends the Hevy sign-in under it", async ({ page, context }) => {
+    const h = await hevy(page, { fail: (p) => (p === "/v1/workouts" ? 500 : undefined) });
+    await page.goto("/api/connect");
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible({ timeout: 20_000 });
+    const wait = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Choose the file" }).click();
+    await (await wait).setFiles({ name: "w.csv", mimeType: "text/csv", buffer: Buffer.from('"title","start_time","end_time","exercise_title","set_index","set_type","weight_lbs","reps","rpe"\n"Push","1 Oct 2026, 18:00","1 Oct 2026, 19:00","Bench Press (Barbell)","0","normal","95","5",""') });
+    await expect(page.locator(".day")).toContainText("Finding a starting weight");
+    await page.locator(".menu summary").click();
+    await page.getByRole("button", { name: "Disconnect and delete" }).click();
+    await page.getByRole("button", { name: "Yes, delete it" }).click();
+    await expect(page.getByRole("alert")).toContainText("signed out of Hevy");
+    expect((await context.cookies()).filter((c) => c.name.startsWith("__Host-"))).toEqual([]);
+    expect(await page.evaluate(() => localStorage.length)).toBe(0);
+    h.fail = undefined;
+    await expect(page.getByRole("link", { name: "Connect Hevy" })).toBeVisible();
+  });
+  test("an account without workouts and a broken address are said in words", async ({ page }) => {
+    const bad = clean(page);
+    await hevy(page, { list: [] });
+    await page.goto("/api/connect");
+    await expect(page.locator("h1")).toContainText("Your Hevy log is empty", { timeout: 20_000 });
+    await page.goto("/app?log=sample#/lift/%");
+    await expect(page.locator(".apphero h1")).toBeVisible();
+    expect(bad).toEqual([]);
   });
   test("no, too late and not open yet are said in words", async ({ page, context }) => {
     await hevy(page);
@@ -168,7 +271,7 @@ test.describe("inside a log", () => {
     const down = page.waitForEvent("download");
     await page.getByRole("button", { name: "Save as a picture" }).click();
     expect((await down).suggestedFilename()).toBe("old-max-225.png");
-    await page.getByRole("link", { name: "Every lift" }).click();
+    await page.getByRole("link", { name: "Lifts", exact: true }).click();
     await expect(page.locator(".lifts li")).toHaveCount(10);
     await page.locator(".lifts a").first().click();
     await expect(page.locator("h1")).toContainText("Bench Press");
@@ -179,6 +282,12 @@ test.describe("inside a log", () => {
     await page.reload();
     await expect(page.locator(".table th").first()).toHaveText("Weight, kg");
     expect(bad).toEqual([]);
+  });
+  test("a phone reaches every lift from the top bar", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/app?log=sample");
+    await page.getByRole("link", { name: "Lifts", exact: true }).click();
+    await expect(page.locator(".lifts li")).toHaveCount(10);
   });
   test("the sample never replaces your own log", async ({ page }) => {
     await hevy(page, { list: raw.slice(0, 20) });
@@ -193,7 +302,7 @@ test.describe("inside a log", () => {
 
 for (const [w, h] of [[390, 844], [768, 1024], [1024, 768], [1904, 840]] as const) test(`nothing sticks out at ${w} by ${h}`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h });
-  for (const u of ["/", "/app", "/app?log=sample", "/app?log=sample#/lifts", "/app?log=sample#/lift/bench", "/app?log=sample#/max/bench/185", "/privacy", "/terms", "/nowhere"]) {
+  for (const u of ["/", "/app", "/app?log=sample", "/app?log=sample#/today", "/app?log=sample#/gym", "/app?log=sample#/lifts", "/app?log=sample#/lift/bench", "/app?log=sample#/max/bench/185", "/privacy", "/terms", "/nowhere"]) {
     await page.goto("about:blank"); await page.goto(u); await page.waitForTimeout(250);
     expect([u, await wide(page)]).toEqual([u, 0]);
   }
