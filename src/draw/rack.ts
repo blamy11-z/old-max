@@ -1,7 +1,7 @@
 import { type Lift, type Reign } from "../core/lives.ts";
 import { change, judge, meetings, neighbors, type Verdict, type WarmUp, warmUp } from "../core/rack.ts";
 import type { Unit } from "../core/types.ts";
-import { dateLong, dateShort, daysBetween, kit, nextLoad, num, plates } from "../core/units.ts";
+import { dateLong, dateNear, daysBetween, kit, nextLoad, num, plates } from "../core/units.ts";
 import { esc, plain, reps } from "../words.ts";
 import { css, metal } from "./heat.ts";
 import { iron } from "./iron.ts";
@@ -90,7 +90,7 @@ export function rack(el: HTMLElement, o: RackOptions) {
     v.hidden = got === null;
     if (got === null) return;
     const j = judge(lift, w, got), [big, small] = said(j.verdict, w, got, neighbors(lift, w));
-    v.className = `verdict${j.verdict.kind === "max" || j.verdict.kind === "most" ? " up" : ""}`;
+    v.className = `verdict${j.verdict.kind === "max" || j.verdict.kind === "most" ? " new" : ""}`;
     v.innerHTML = `<b>${big}</b><span>${small} ${got > 1 ? `Worth about ${num(Math.round(j.single))} for one rep. Your last twelve weeks say ${num(Math.round(j.best))}.` : `Your last twelve weeks say ${num(Math.round(j.best))} for one rep.`}</span>`;
   };
   const about = () => {
@@ -102,7 +102,7 @@ export function rack(el: HTMLElement, o: RackOptions) {
       : `${share}% of your best, ${num(Math.round(best()))}.${reign && !reign.start ? ` It was your max on ${dateLong(lift.sessions[reign.from]!.t)}.` : ""}`;
     q(".met h3").textContent = seen.length ? `Last times at ${num(w)}` : `Nothing at ${num(w)} yet`;
     q(".met ul").innerHTML = seen.length ? seen.map((m) => { const r = m.sets.find((s) => s.rpe !== null)?.rpe; return `<li><span>${dateLong(m.t)}</span><b>${m.sets.map((s) => s.reps).join(", ")}</b><span>${m.sets.length > 1 ? "reps" : m.sets[0]!.reps === 1 ? "rep" : "reps"}${r ? `, RPE ${r}` : ""}</span></li>`; }).join("")
-      : [side.below, side.above].filter((x): x is number => x !== null).map((x) => { const m = meetings(lift, x, 1)[0]!; return `<li><button type="button" data-to="${x}">${num(x)}</button><b>${m.sets.map((s) => s.reps).join(", ")}</b><span>${m.sets.length === 1 && m.sets[0]!.reps === 1 ? "rep" : "reps"} on ${dateShort(m.t)}</span></li>`; }).join("");
+      : [side.below, side.above].filter((x): x is number => x !== null).map((x) => { const m = meetings(lift, x, 1)[0]!; return `<li><button type="button" data-to="${x}">${num(x)}</button><b>${m.sets.map((s) => s.reps).join(", ")}</b><span>${m.sets.length === 1 && m.sets[0]!.reps === 1 ? "rep" : "reps"} on ${dateNear(m.t, end)}</span></li>`; }).join("");
     q(".then").textContent = `At ${num(w)}, tap the reps you got here and see how they compare with your log.`;
     q(".got h3").textContent = `How did ${num(w)} go?`;
     q(".reps").setAttribute("aria-label", `Reps at ${num(w)}`);
@@ -152,7 +152,9 @@ export function rack(el: HTMLElement, o: RackOptions) {
   q(".way ol").addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-step]"); if (b) go(+b.dataset.step!); });
   q(".met ul").addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-to]"); if (b) set(+b.dataset.to!); });
   q(".reps").addEventListener("click", (e) => { const b = (e.target as Element).closest("button"); if (b?.className === "more") { more = true; count(); verdict(); q(".reps button:nth-child(12)").focus({ preventScroll: true }); } else if (b) { const n = +b.textContent!; got = got === n ? null : n; verdict(); } });
-  next.addEventListener("click", () => { if (done < way.rungs.length) return go(done + 1); got = null; verdict(); go(0); });
+  // The second tap of a double tap is not a second set.
+  let tapped = -Infinity;
+  next.addEventListener("click", (e) => { if (e.timeStamp - tapped < 400) return; tapped = e.timeStamp; if (done < way.rungs.length) return go(done + 1); got = null; verdict(); go(0); });
   input.addEventListener("input", wide);
   input.addEventListener("focus", () => input.select());
   // "1,000" is a thousand, "82,5" is eighty-two and a half.

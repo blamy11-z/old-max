@@ -3,6 +3,7 @@ import { chapters } from "../src/core/chapters.ts";
 import { demoLog } from "../src/core/demo.ts";
 import { biography, buildLifts, coolDays, isOld, median, single, stories, wayUp } from "../src/core/lives.ts";
 import type { Workout } from "../src/core/types.ts";
+import { standing } from "../src/words.ts";
 import { followable, gearOf, inUnit, plates, span, toKg } from "../src/core/units.ts";
 
 const DAY = 86_400_000, T0 = new Date(2026, 0, 5, 18).getTime();
@@ -141,5 +142,19 @@ describe("the sample log", () => {
     const old = wayUp(l).filter((s) => s.set.role === "way" && isOld(s.max, i)).map((s) => s.set.w);
     expect(old).toEqual([95, 135, 185, 225]);
     expect(l.sessions[i]!.top).toBe(245);
+  });
+});
+
+describe("what a weight is today", () => {
+  const l = lift(day(0, [95, 5]), day(3, [115, 5]), day(7, [115, 5], [135, 1]), day(14, [155, 1]), day(400, [185, 5], [225, 1]), day(403, [135, 5], [225, 2]));
+  it("a weight nobody touched for half a year is only light, and its date has a year", () => {
+    expect(standing(l, 115, 5)).toMatchObject({ word: "light now", note: "last lifted Jan 12, 2026" });
+  });
+  it("a weight from this week is a warm-up, with the reps", () => {
+    expect(standing(l, 135, 5)).toMatchObject({ word: "your warm-up", note: "5 reps in the first set" });
+    expect(standing(l, 185, 5).note).toBe("last lifted Feb 9");
+  });
+  it("a weight that was not lifted yet is too heavy", () => {
+    expect(standing(l, 225, 2).word).toBe("too heavy");
   });
 });

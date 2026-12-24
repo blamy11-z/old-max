@@ -79,6 +79,13 @@ export function nextLoad(w: number, unit: Unit, gear: Gear, by: 1 | -1): number 
   return n > LIMIT * E ? w : bar + (2 * n) / E;
 }
 
+/** The same weight in the other unit, as close as this gym can load it. */
+export function across(w: number, from: Unit, to: Unit, gear: Gear): number {
+  if (from === to) return w;
+  const v = inUnit(toKg(w, from), to), low = nextLoad(v + 0.01, to, gear, -1), high = nextLoad(low, to, gear, 1);
+  return high - v < v - low ? high : low;
+}
+
 /** An export file has no equipment column, only the title, and Hevy translates titles into the language of the app. */
 const IN_TITLE: [Gear, RegExp][] = [
   ["dumbbell", /dumbbell|dambıl|manubri|mancuern|kurzhantel|halt[eè]re/i],
@@ -107,7 +114,8 @@ export function startOfDay(t: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 export const dateLong = (t: number) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-export const dateShort = (t: number) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+/** The year is left out only when it is the year of the day it is read against. */
+export const dateNear = (t: number, day: number) => new Date(t).getFullYear() === new Date(day).getFullYear() ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : dateLong(t);
 
 /** "11 days", "9 weeks", "14 months", "2 years": the way people say it. */
 export function span(days: number): string {

@@ -82,6 +82,47 @@ test.describe("before a set", () => {
     await expect(page.locator(".verdict")).toContainText("250 is your new max");
     expect(bad).toEqual([]);
   });
+  test("the answer reads in one column, and a double tap is one set", async ({ page }) => {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("about:blank"); await page.goto("/app?log=sample#/today/bench/205/3");
+      await page.locator(".reps").getByRole("button", { name: "7", exact: true }).click();
+      await expect(page.locator(".verdict b")).toHaveText("Your most at 205");
+      const [box, big, small] = await Promise.all([".verdict", ".verdict b", ".verdict span"].map(async (s) => (await page.locator(s).boundingBox())!));
+      expect(small!.y).toBeGreaterThanOrEqual(big!.y + big!.height);
+      expect(big!.height).toBeLessThan(44);
+      expect(small!.width).toBeGreaterThan(box!.width * 0.6);
+    }
+    await page.goto("about:blank"); await page.goto("/app?log=sample#/today/bench/205/2");
+    await page.getByRole("button", { name: "Done, next is 205" }).dblclick();
+    await expect(page.locator(".now .is")).toHaveText("205");
+  });
+  test("a look at kilograms does not lose the weight or the step", async ({ page }) => {
+    await page.goto("/app?log=sample#/today/bench/185");
+    await page.locator(".next").click();
+    const step = await page.locator(".now .is").textContent();
+    for (const [unit, value] of [["Kilograms", "85"], ["Pounds", "185"]] as const) {
+      await page.locator(".menu summary").click();
+      await page.getByRole("button", { name: unit }).click();
+      await expect(page.locator(".dial input")).toHaveValue(value);
+    }
+    await expect(page.locator(".now .is")).toHaveText(step!);
+  });
+  test("the day of a new max stands beside its rod, not on it", async ({ page }) => {
+    for (const [width, at] of [[1440, "/#field"], [390, "/#field"], [1440, "/app?log=sample#/lift/bench"]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("about:blank"); await page.goto(at);
+      await page.locator(".lanes").getByRole("button", { name: /^245/ }).click();
+      const note = (await page.locator(".note").boundingBox())!, lane = (await page.locator(".lanes [aria-pressed=true]").boundingBox())!;
+      // The rod of the last day is one thickness and a half long and ends 6 to 16 px before the numbers.
+      expect(note.x + note.width).toBeLessThan(lane.x - 20);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("about:blank"); await page.goto("/#field");
+    await page.locator(".lanes").getByRole("button", { name: /^205/ }).click();
+    const n = (await page.locator(".note").boundingBox())!, t = (await page.locator("#field .lead2").boundingBox())!;
+    expect(n.x > t.x + t.width || n.y > t.y + t.height || n.y + n.height < t.y).toBe(true);
+  });
   test("takes any number typed, any lift, and says what the plates can't make", async ({ page }) => {
     await page.goto("/app?log=sample#/today/bench/225");
     const w = page.getByLabel("Today's weight, lb");

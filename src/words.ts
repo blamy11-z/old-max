@@ -1,7 +1,7 @@
 import type { Chapter } from "./core/chapters.ts";
 import { type Bio, biography, isOld, isWarm, type Lift, type Session, warmLine } from "./core/lives.ts";
 import type { Unit } from "./core/types.ts";
-import { dateLong, dateShort, daysBetween, num, span } from "./core/units.ts";
+import { dateLong, dateNear, daysBetween, num, span } from "./core/units.ts";
 
 const ORD = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 export const nth = (i: number) => ORD[i] ?? `${i + 1}th`;
@@ -20,10 +20,12 @@ export function standing(lift: Lift, w: number, i: number): Standing {
   if (i < from) return { word: "too heavy", note: "not lifted yet", heat: Math.max(1.02, heat), hot: true };
   let last: Session | null = null;
   for (let k = i; k >= 0 && !last; k--) if (lift.sessions[k]!.sets.some((x) => x.w === w)) last = lift.sessions[k]!;
-  const note = did || (last ? `last lifted ${dateShort(last.t)}` : "not lifted yet");
+  const note = did || (last ? `last lifted ${dateNear(last.t, s.t)}` : "not lifted yet");
   if (reign && (reign.until === null || i < reign.until)) return { word: "your max", note, heat: Math.max(1, heat), hot: true };
   const warm = last?.sets.some((x) => x.w === w && isWarm(x));
   if (heat >= 0.97) return { word: "heavy again", note, heat, hot: true };
+  // Not touched for half a year: neither a warm-up nor a work set, only light.
+  if (heat < warmLine() && last && daysBetween(last.t, s.t) > 180) return { word: "light now", note, heat, hot: false };
   return { word: warm && heat < warmLine() ? "your warm-up" : "a work set", note, heat, hot: false };
 }
 

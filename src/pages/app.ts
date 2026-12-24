@@ -2,7 +2,7 @@ import { FileError, readHevyCsv } from "../core/csv.ts";
 import { DEMO_NAME, demoLog } from "../core/demo.ts";
 import { biography, buildLifts, isOld, type Lift, setWarmLine, stories, WARM, warmLine } from "../core/lives.ts";
 import type { Unit } from "../core/types.ts";
-import { BARS, dateLong, daysBetween, kit, num, PLATES, setKit, span } from "../core/units.ts";
+import { across, BARS, dateLong, daysBetween, kit, num, PLATES, setKit, span } from "../core/units.ts";
 import { type Day, dayCard, days, strip } from "../draw/days.ts";
 import { field } from "../draw/field.ts";
 import { chip, css, mark } from "../draw/heat.ts";
@@ -306,20 +306,25 @@ function one(lift: Lift) {
 
 const toRack = (lift: Lift, w: number, done = 0) => `#/today/${encodeURIComponent(lift.ex)}/${w}${done ? `/${done}` : ""}`;
 /** Where today's warm-ups stopped, so that a look at another page or a reload does not start them over. Gone with the tab. */
-interface Stop { ex: string; unit: Unit; at: number; all: [string, { w: number; done: number }][] }
+type Kept = [string, { w: number; done: number }][];
+interface Stop { ex: string; at: number; all: Partial<Record<Unit, Kept>> }
 const STOP = "old-max-today", HOURS = 3 * 3_600_000;
 function stopped(): Stop | null {
-  try { const s = JSON.parse(sessionStorage.getItem(STOP) ?? "null") as Stop | null; return s && s.unit === unit && Date.now() - s.at < HOURS && Array.isArray(s.all) ? s : null; } catch { return null; }
+  try { const s = JSON.parse(sessionStorage.getItem(STOP) ?? "null") as Stop | null; return s?.all && Date.now() - s.at < HOURS ? s : null; } catch { return null; }
 }
 /** The page for the gym: what to put on the bar next. Its state lives in the address, so a locked phone comes back to the same step. */
 function today(lift: Lift | undefined, w: number, done: number) {
   title("Today");
-  const stop = stopped(), kept = new Map(stop?.all), again = lift ? undefined : lifts.find((l) => l.ex === stop?.ex), at = again && kept.get(again.ex);
-  if (again && at) { lift = again; w = at.w; done = at.done; history.replaceState(null, "", toRack(lift, w, done)); }
+  const stop = stopped(), kept = new Map(stop?.all[unit]), again = lift ?? lifts.find((l) => l.ex === stop?.ex);
+  if (again && !(lift && w > 0)) {
+    // No weight in the address: go on where it stopped, or from the same weight in the other unit.
+    const other: Unit = unit === "lb" ? "kg" : "lb", there = new Map(stop?.all[other]).get(again.ex), at = kept.get(again.ex) ?? (there && { w: across(there.w, other, unit, again.gear), done: 0 });
+    if (at) { lift = again; w = at.w; done = at.done; history.replaceState(null, "", toRack(lift, w, done)); }
+  }
   // Lifts trained lately come first. The weight starts from the heaviest set of the last time.
   const list = [...lifts].sort((a, b) => b.sessions.at(-1)!.t - a.sessions.at(-1)!.t || b.sessions.length - a.sessions.length), first = lift ?? list[0]!;
   html(view, `<section class="page"><div class="wrap"><h1 class="sr">Today</h1><div class="rackbox"></div><p class="aside">Old Max can only read, so log the set in Hevy as usual. Wrong bar or plates? <a class="text" href="#/gym">Change them in My gym</a>.</p></div></section>`);
-  stops.push(rack(find(".rackbox"), { lifts: list, lift: first, w: w > 0 && w <= 2000 ? w : lately(first), unit, done, kept, changed: (l, x, d) => { try { sessionStorage.setItem(STOP, JSON.stringify({ ex: l.ex, unit, at: Date.now(), all: [...kept] } satisfies Stop)); } catch { /* it stays in the address */ } history.replaceState(null, "", toRack(l, x, d)); } }).end);
+  stops.push(rack(find(".rackbox"), { lifts: list, lift: first, w: w > 0 && w <= 2000 ? w : lately(first), unit, done, kept, changed: (l, x, d) => { try { sessionStorage.setItem(STOP, JSON.stringify({ ex: l.ex, at: Date.now(), all: { ...stopped()?.all, [unit]: [...kept] } } satisfies Stop)); } catch { /* it stays in the address */ } history.replaceState(null, "", toRack(l, x, d)); } }).end);
   // The screen stays on while the page is open. Not every phone allows it.
   let lock: { release: () => Promise<void> } | null = null, gone = false;
   const wake = () => { if (document.visibilityState === "visible" && !gone) void navigator.wakeLock?.request("screen").then((l) => { if (gone) void l.release(); else lock = l; }, () => {}); };

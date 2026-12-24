@@ -25,7 +25,7 @@ export interface StoryOptions {
   level?: 1 | 2;
   play?: boolean;
 }
-const WORDS = ["your max", "your warm-up", "a work set", "heavy again", "too heavy"];
+const WORDS = ["your max", "your warm-up", "a work set", "light now", "heavy again", "too heavy"];
 
 /** One weight, one bar, and the years. The page is as hot as the bar was on the day under the handle. */
 export function story(el: HTMLElement, o: StoryOptions) {
@@ -56,7 +56,9 @@ export function story(el: HTMLElement, o: StoryOptions) {
     const row = q<HTMLElement>(".turns"), all = reign ? [{ t: ss[reign.from]!.t, word: "max" }, ...turns(lift, w)] : [];
     row.innerHTML = all.map((m) => `<span>${m.word}</span>`).join("");
     const words = [...row.querySelectorAll<HTMLElement>("span")];
-    place(all.map((m, i) => ({ x: 11 + (wide - 34) * a.x(m.t), w: words[i]!.offsetWidth })), 0, wide - 40).forEach((x, i) => { if (x === null) words[i]!.remove(); else words[i]!.style.left = `${x}px`; });
+    const spots = all.map((m, i) => ({ x: 11 + (wide - 34) * a.x(m.t), w: words[i]!.offsetWidth }));
+    // Pushed far back from the edge, a word would stand over days it is not about.
+    place(spots, 0, wide - 40).forEach((x, i) => { if (x === null || spots[i]!.x - x > 14) words[i]!.remove(); else words[i]!.style.left = `${x}px`; });
     says = words.filter((s) => s.isConnected).map((s) => ({ el: s, from: s.offsetLeft, to: s.offsetLeft + s.offsetWidth })); room = wide;
   };
   const set = (v: number) => {

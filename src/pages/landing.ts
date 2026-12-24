@@ -23,7 +23,7 @@ const bio = (w: number) => {
   $("bio").innerHTML = facts(bench, biography(bench, w)!).map(([k, v]) => `<div><dt>${his(k)}</dt><dd>${his(v)}</dd></div>`).join("");
 };
 const note = $("summer-note"), color = note.textContent!;
-const chart = field($("chart"), { lift: bench, unit, sel: 185, his: true, pick: (w) => { bio(w); note.textContent = color; }, point: (s) => { note.textContent = s ? pointed(s) : color; } });
+const chart = field($("chart"), { lift: bench, unit, sel: 185, his: true, clear: document.querySelector<HTMLElement>("#field .lead2")!, pick: (w) => { bio(w); note.textContent = color; }, point: (s) => { note.textContent = s ? pointed(s) : color; } });
 bio(185);
 $("play").addEventListener("click", () => { note.textContent = color; chart.play(); });
 $("summer").addEventListener("click", () => {
