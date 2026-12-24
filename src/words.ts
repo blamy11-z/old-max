@@ -1,7 +1,7 @@
 import type { Chapter } from "./core/chapters.ts";
-import { type Bio, isOld, isWarm, type Lift, type Session, warmLine } from "./core/lives.ts";
+import { type Bio, biography, isOld, isWarm, type Lift, type Session, warmLine } from "./core/lives.ts";
 import type { Unit } from "./core/types.ts";
-import { dateLong, dateShort, num, span } from "./core/units.ts";
+import { dateLong, dateShort, daysBetween, num, span } from "./core/units.ts";
 
 const ORD = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 export const nth = (i: number) => ORD[i] ?? `${i + 1}th`;
@@ -15,7 +15,7 @@ export interface Standing { word: string; note: string; heat: number; hot: boole
 export function standing(lift: Lift, w: number, i: number): Standing {
   const s = lift.sessions[i]!, reign = lift.reigns.find((r) => r.w === w) ?? null, heat = w / s.best;
   const set = s.sets.findIndex((x) => x.w === w), here = set >= 0 ? s.sets[set]! : null;
-  const did = here ? `${reps(Math.max(...s.sets.filter((x) => x.w === w).map((x) => x.reps)))}, ${nth(set)} set` : "";
+  const did = here ? `${reps(Math.max(...s.sets.filter((x) => x.w === w).map((x) => x.reps)))} in the ${nth(set)} set` : "";
   const from = reign ? reign.from : lift.reigns.find((r) => r.w >= w)?.from ?? 0;
   if (i < from) return { word: "too heavy", note: "not lifted yet", heat: Math.max(1.02, heat), hot: true };
   let last: Session | null = null;
@@ -37,6 +37,21 @@ export function say(c: Chapter, unit: Unit): Line {
     case "back": return { big: `${num(c.w)} is back`, small: `${reps(c.reps)}, after ${span(c.days)} without it.` };
     case "hot": return { big: `${num(c.w)} got heavier`, small: `It is ${Math.round(c.now * 100)}% of what you can lift now. At your best, ${dateLong(c.peakT)}, it was ${Math.round(c.was * 100)}%.` };
   }
+}
+
+/** The days a max turned into something else, a word or two each, the important one first: one day it was a warm-up, after a break it was heavy again. */
+export function turns(lift: Lift, w: number): { t: number; word: string }[] {
+  const ss = lift.sessions, b = biography(lift, w), r = b?.reign, out: { t: number; word: string }[] = [];
+  if (!b || !r) return out;
+  let most = 0.04, peak: Session | null = null;
+  for (let i = r.until ?? ss.length; i + 1 < ss.length; i++) {
+    if (daysBetween(ss[i]!.t, ss[i + 1]!.t) < 35) continue;
+    const top = ss.slice(i + 1, i + 15).reduce((m, s) => (s.best < m.best ? s : m)), rise = w / top.best - w / ss[i]!.best;
+    if (rise > most) { most = rise; peak = top; }
+  }
+  if (b.cooled) out.push({ t: b.cooled, word: "warm-up" });
+  if (peak) out.push({ t: peak.t, word: "after a break" });
+  return out;
 }
 
 /** The same words about somebody else: the sample log is Walt's. */

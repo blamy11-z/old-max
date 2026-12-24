@@ -16,7 +16,7 @@ A new max is rare. A weight that quietly got lighter happens all the time, and a
 ## Check it in two minutes
 
 1. Open the [sample log](https://old-max.pages.dev/app?log=sample). Walt is made up and labeled as such.
-2. Press **Today**. It starts from 205, the heaviest weight he did for three reps or more last time. Press **Done, next is 135** and watch the bar load. Then tap 7 under **How did 205 go?**
+2. Press **Today**. It starts from 205, the heaviest weight he did for three reps or more last time. Press **Done, next is 135** and watch the bar load. Keep going until the bar holds 205, then tap 7 under **How did 205 go?**
 3. Type 250 instead, a weight he has never lifted, and see what changes.
 4. Press **Workouts**, pick 185 under the bar and drag the handle back to the day it was too heavy. **Save as a picture** draws a card in your browser.
 5. Press **Lifts**, then **Bench Press**. Pick a rod to read that weight's life.

@@ -1,7 +1,7 @@
 import { type Lift, type Reign } from "../core/lives.ts";
 import { change, judge, meetings, neighbors, type Verdict, type WarmUp, warmUp } from "../core/rack.ts";
 import type { Unit } from "../core/types.ts";
-import { dateLong, dateShort, daysBetween, kit, loadable, nextLoad, num, plates } from "../core/units.ts";
+import { dateLong, dateShort, daysBetween, kit, nextLoad, num, plates } from "../core/units.ts";
 import { esc, plain, reps } from "../words.ts";
 import { css, metal } from "./heat.ts";
 import { iron } from "./iron.ts";
@@ -13,6 +13,8 @@ export interface RackOptions {
   unit: Unit;
   /** How many warm-up steps are already done. */
   done?: number;
+  /** Weight and step of every lift that was open before. */
+  kept?: Map<string, { w: number; done: number }>;
   changed?: (lift: Lift, w: number, done: number) => void;
 }
 const list = (a: number[]) => (a.length > 1 ? `${a.slice(0, -1).map(num).join(", ")} and ${num(a.at(-1)!)}` : num(a[0]!));
@@ -44,14 +46,15 @@ function said(v: Verdict, w: number, n: number, near: { below: number | null; ab
 /** Standing in front of the bar: the way up to today's weight, one step at a time, then where the set stands. */
 export function rack(el: HTMLElement, o: RackOptions) {
   let { lift, w, unit } = o, done = o.done ?? 0, got: number | null = null, more = false, way: WarmUp = { rungs: [], from: null };
+  const kept = o.kept ?? new Map<string, { w: number; done: number }>(), tell = () => { kept.set(lift.ex, { w, done }); o.changed?.(lift, w, done); };
   const end = Math.max(...o.lifts.map((l) => l.sessions.at(-1)!.t));
   const near = o.lifts.filter((l) => daysBetween(l.sessions.at(-1)!.t, end) <= RECENT).slice(0, 6);
   el.classList.add("rack");
   el.innerHTML = `<div class="pick" role="group" aria-label="Lift"></div><div class="side">
-    <div class="now"><div class="dial"><button type="button" data-by="-1" aria-label="Lighter"></button><label><span class="sr">Today's weight, ${unit}</span><input inputmode="decimal" autocomplete="off" maxlength="6"><i>${unit}</i></label><button type="button" data-by="1" aria-label="Heavier"></button></div>
+    <div class="now"><div class="dial"><span class="to">Working up to</span><button type="button" data-by="-1" aria-label="Lighter"></button><label><span class="sr">Today's weight, ${unit}</span><input inputmode="decimal" autocomplete="off" maxlength="6"><i>${unit}</i></label><button type="button" data-by="1" aria-label="Heavier"></button></div>
       <p class="knows"></p><div class="live"><div class="cap" aria-live="polite"><p class="is"></p><p class="on"></p></div><div class="ironbox"></div></div><div class="up" aria-hidden="true"></div>
       <button class="btn next" type="button"></button></div>
-    <div class="got"><h3></h3><p class="small">Tap your reps to compare them with your log. Nothing is saved here.</p><div class="reps" role="group"></div><div class="verdict" aria-live="polite" hidden></div></div></div>
+    <p class="small then"></p><div class="got"><h3></h3><p class="small">Tap your reps to compare them with your log. Nothing is saved here.</p><div class="reps" role="group"></div><div class="verdict" aria-live="polite" hidden></div></div></div>
     <div class="side"><div class="way"><h3></h3><p class="small src"></p><ol></ol></div>
     <div class="met"><h3></h3><ul></ul></div></div>`;
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
@@ -70,8 +73,10 @@ export function rack(el: HTMLElement, o: RackOptions) {
   /** Everything about where you are on the way up. */
   const step = () => {
     const all = loads(), now = all[done]!, last = done === all.length - 1, r = way.rungs[done];
-    q(".is").textContent = last ? "Your set" : `${num(now)} × ${r!.reps}`;
-    q(".on").textContent = move(lift, done ? all[done - 1]! : null, now, unit);
+    q(".is").textContent = last ? num(now) : `${num(now)} × ${r!.reps}`;
+    q(".on").innerHTML = `${last ? "<b>Your set.</b> " : ""}${move(lift, done ? all[done - 1]! : null, now, unit)}`;
+    // The question about the set waits for the set.
+    q(".got").hidden = !last; q(".then").hidden = last;
     next.hidden = !way.rungs.length;
     next.textContent = last ? "Start over" : `Done, next is ${num(all[done + 1]!)}`;
     next.className = `btn next${last ? " line" : " go"}`;
@@ -90,7 +95,7 @@ export function rack(el: HTMLElement, o: RackOptions) {
   };
   const about = () => {
     const seen = meetings(lift, w), side = neighbors(lift, w), load = plates(w, unit), top = Math.max(...lift.sessions.map((s) => s.top)), share = Math.round((w / best()) * 100), reign = lift.reigns.find((r) => r.w === w);
-    q(".knows").innerHTML = lift.gear === "barbell" && load.rest ? `Your plates can't make ${num(w)}. The closest is ${num(loadable(w, unit, lift.gear))}.`
+    q(".knows").innerHTML = lift.gear === "barbell" && load.rest ? `Your plates can't make ${num(w)}. They make ${num(nextLoad(w, unit, lift.gear, -1))}${nextLoad(w, unit, lift.gear, 1) > w ? ` or ${num(nextLoad(w, unit, lift.gear, 1))}` : ""}.`
       : lift.gear === "barbell" && w < kit(unit).bar ? `Your bar alone is ${num(kit(unit).bar)}.`
       : w > top ? `You have never lifted this. Your max is ${num(top)}.`
       : reign && reign.until === null ? `Your max, ${dateLong(lift.sessions[reign.from]!.t)}.`
@@ -98,6 +103,7 @@ export function rack(el: HTMLElement, o: RackOptions) {
     q(".met h3").textContent = seen.length ? `Last times at ${num(w)}` : `Nothing at ${num(w)} yet`;
     q(".met ul").innerHTML = seen.length ? seen.map((m) => { const r = m.sets.find((s) => s.rpe !== null)?.rpe; return `<li><span>${dateLong(m.t)}</span><b>${m.sets.map((s) => s.reps).join(", ")}</b><span>${m.sets.length > 1 ? "reps" : m.sets[0]!.reps === 1 ? "rep" : "reps"}${r ? `, RPE ${r}` : ""}</span></li>`; }).join("")
       : [side.below, side.above].filter((x): x is number => x !== null).map((x) => { const m = meetings(lift, x, 1)[0]!; return `<li><button type="button" data-to="${x}">${num(x)}</button><b>${m.sets.map((s) => s.reps).join(", ")}</b><span>${m.sets.length === 1 && m.sets[0]!.reps === 1 ? "rep" : "reps"} on ${dateShort(m.t)}</span></li>`; }).join("");
+    q(".then").textContent = `At ${num(w)}, tap the reps you got here and see how they compare with your log.`;
     q(".got h3").textContent = `How did ${num(w)} go?`;
     q(".reps").setAttribute("aria-label", `Reps at ${num(w)}`);
   };
@@ -136,17 +142,17 @@ export function rack(el: HTMLElement, o: RackOptions) {
       w = v; got = null; steps();
       done = last ? (near ? way.rungs.length : 0) : on < v ? Math.max(0, way.rungs.filter((r) => r.w <= on).length - 1) : 0;
     }
-    all(); o.changed?.(lift, w, done);
+    all(); tell();
   };
-  const go = (i: number) => { done = i; step(); o.changed?.(lift, w, done); };
-  const swap = (ex: string) => { const l = o.lifts.find((x) => x.ex === ex); if (!l) return; lift = l; w = lately(l); done = 0; got = null; more = false; chips(); all(); o.changed?.(lift, w, done); };
+  const go = (i: number) => { done = i; step(); tell(); };
+  const swap = (ex: string) => { const l = o.lifts.find((x) => x.ex === ex); if (!l) return; const was = kept.get(l.ex); lift = l; w = was?.w ?? lately(l); done = was?.done ?? 0; got = null; more = false; chips(); all(); tell(); };
 
   q(".pick").addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("button[data-ex]"); if (b) { swap(b.dataset.ex!); q(".pick [aria-pressed=true]").focus({ preventScroll: true }); } });
   q(".pick").addEventListener("change", (e) => swap((e.target as HTMLSelectElement).value));
   q(".way ol").addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-step]"); if (b) go(+b.dataset.step!); });
   q(".met ul").addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-to]"); if (b) set(+b.dataset.to!); });
   q(".reps").addEventListener("click", (e) => { const b = (e.target as Element).closest("button"); if (b?.className === "more") { more = true; count(); verdict(); q(".reps button:nth-child(12)").focus({ preventScroll: true }); } else if (b) { const n = +b.textContent!; got = got === n ? null : n; verdict(); } });
-  next.addEventListener("click", () => go(done === way.rungs.length ? 0 : done + 1));
+  next.addEventListener("click", () => { if (done < way.rungs.length) return go(done + 1); got = null; verdict(); go(0); });
   input.addEventListener("input", wide);
   input.addEventListener("focus", () => input.select());
   // "1,000" is a thousand, "82,5" is eighty-two and a half.
@@ -163,6 +169,6 @@ export function rack(el: HTMLElement, o: RackOptions) {
     for (const t of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(t, free);
   });
   const watch = new ResizeObserver(() => { if ((box.clientWidth < 520 ? 2.85 : 3.9) !== ratio) bar(); });
-  chips(); all(); watch.observe(box);
+  chips(); all(); kept.set(lift.ex, { w, done }); watch.observe(box);
   return { end: () => { free(); watch.disconnect(); } };
 }

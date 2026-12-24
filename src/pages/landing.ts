@@ -12,7 +12,7 @@ import measured from "../../results/logs.json";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const log = demoLog(), unit = "lb" as const, lifts = buildLifts(log, unit), bench = lifts.find((l) => l.ex === "bench")!;
 
-story($("story"), { lift: bench, w: 185, unit, page: [$("top")], tag: "Sample log, bench.", who: "Walt", play: true, title: $("story").querySelector("h1")!.innerHTML, lead: $("story").querySelector(".lead")!.innerHTML, acts: $("story").querySelector(".acts")!.outerHTML });
+story($("story"), { lift: bench, w: 185, unit, page: [$("top")], tag: "Our sample lifter,", who: "Walt", play: true, title: $("story").querySelector("h1")!.innerHTML, lead: $("story").querySelector(".lead")!.innerHTML, acts: $("story").querySelector(".acts")!.outerHTML });
 
 rack($("rack"), { lifts: [...lifts].sort((a, b) => b.sessions.at(-1)!.t - a.sessions.at(-1)!.t || b.sessions.length - a.sessions.length), lift: bench, w: 225, unit });
 

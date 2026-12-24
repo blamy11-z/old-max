@@ -1,10 +1,10 @@
 import type { Lift } from "../core/lives.ts";
 import type { Unit } from "../core/types.ts";
 import { dateLong, num } from "../core/units.ts";
-import { esc, standing } from "../words.ts";
+import { esc, standing, turns } from "../words.ts";
 import { css, mark, paint } from "./heat.ts";
 import { iron, loadWords } from "./iron.ts";
-import { animate, axis, bestAt, crisp, ease, labels, nearest, still } from "./time.ts";
+import { animate, axis, bestAt, crisp, ease, labels, nearest, place, still } from "./time.ts";
 
 export interface StoryOptions {
   lift: Lift;
@@ -35,12 +35,12 @@ export function story(el: HTMLElement, o: StoryOptions) {
     ? `<div class="say"><${h} class="claim">${o.title}</${h}><p class="lead">${o.lead}</p>${o.acts ?? ""}</div><div class="live"><div class="cap"><p class="is"><span class="nw">${num(w)} is</span> <span class="word nw"></span></p><p class="on"></p></div>`
     : `<div class="say"><p class="on"></p><${h} class="huge"><span class="nw">${num(w)} is</span> <span class="word nw"></span></${h}><p class="lead">${o.lead}</p>${o.acts ?? ""}</div>`}
     <div class="ironbox" data-gear="${lift.gear}" role="img" aria-label="${esc(`${num(w)} ${unit}: ${loadWords(w, unit, lift.gear)}`)}"></div>${o.title ? "</div>" : ""}
-    <div class="time"><div class="track"><canvas aria-hidden="true"></canvas><input type="range" min="0" max="1000" step="1" aria-label="${esc(`Drag through every ${lift.title} day in the log`)}"><span class="knob" aria-hidden="true"></span></div>
+    <div class="time"><div class="track"><canvas aria-hidden="true"></canvas><input type="range" min="0" max="1000" step="1" aria-label="${esc(`Drag through every ${lift.title} day in the log`)}"><div class="turns" aria-hidden="true" data-overlap-ok></div><span class="knob" aria-hidden="true"></span></div>
     <div class="years"><span class="tall">Drag to any day</span></div></div>`;
   const whose = (t: string) => (o.who ? t.replace("your", `${o.who}'s`) : t);
   const q = <T extends Element>(s: string) => el.querySelector<T>(s)!;
   const on = q<HTMLElement>(".on"), word = q<HTMLElement>(".word"), head = q<HTMLElement>(o.title ? ".is" : ".huge"), box = q<HTMLElement>(".ironbox"), input = q<HTMLInputElement>("input"), knob = q<HTMLElement>(".knob"), canvas = q<HTMLCanvasElement>("canvas"), years = q<HTMLElement>(".years");
-  let x = 1, stop = () => {};
+  let x = 1, stop = () => {}, says: { el: HTMLElement; from: number; to: number }[] = [], room = 0;
 
   const ticks = () => {
     // The years as one rod of the same iron: only an outline until the first time, then as hot as the weight was.
@@ -50,6 +50,14 @@ export function story(el: HTMLElement, o: StoryOptions) {
     const heat = g.createLinearGradient(x0, 0, x1, 0);
     for (let k = 0; k <= 80; k++) heat.addColorStop(k / 80, css(mark(w / bestAt(ss, first + ((a.t1 - first) * k) / 80))));
     g.fillStyle = heat; g.beginPath(); g.roundRect(x0 - 6, y, x1 - x0 + 6, h, 6); g.fill();
+  };
+  /** What the colors of the rod mean, written over the days they begin. */
+  const marks = (wide: number) => {
+    const row = q<HTMLElement>(".turns"), all = reign ? [{ t: ss[reign.from]!.t, word: "max" }, ...turns(lift, w)] : [];
+    row.innerHTML = all.map((m) => `<span>${m.word}</span>`).join("");
+    const words = [...row.querySelectorAll<HTMLElement>("span")];
+    place(all.map((m, i) => ({ x: 11 + (wide - 34) * a.x(m.t), w: words[i]!.offsetWidth })), 0, wide - 40).forEach((x, i) => { if (x === null) words[i]!.remove(); else words[i]!.style.left = `${x}px`; });
+    says = words.filter((s) => s.isConnected).map((s) => ({ el: s, from: s.offsetLeft, to: s.offsetLeft + s.offsetWidth })); room = wide;
   };
   const set = (v: number) => {
     x = Math.max(0, Math.min(1, v));
@@ -62,6 +70,9 @@ export function story(el: HTMLElement, o: StoryOptions) {
     }
     on.textContent = `${o.tag ? o.tag + " " : ""}${dateLong(ss[i]!.t)}: ${now.note}`;
     knob.style.left = `calc(17px + (100% - 34px) * ${x})`;
+    // The handle never stands on a word: the word steps aside, and the headline says the same.
+    const at = 17 + (room - 34) * x;
+    for (const s of says) s.el.classList.toggle("under", at + 23 > s.from && at - 23 < s.to);
     input.value = String(Math.round(x * 1000));
     input.setAttribute("aria-valuetext", `${dateLong(ss[i]!.t)}: ${num(w)} is ${whose(now.word)}`);
   };
@@ -79,7 +90,7 @@ export function story(el: HTMLElement, o: StoryOptions) {
     years.querySelectorAll(".y").forEach((n) => n.remove());
     const free = two ? wide - 16 : wide - (tall as HTMLElement).offsetWidth - 70;
     for (const l of labels(a, wide)) if (l.x * wide < free) tall.insertAdjacentHTML("beforebegin", `<span class="y" style="left:${l.x === 0 ? "0" : `calc(17px + (100% - 34px) * ${l.x})`}${l.x === 0 ? "" : ";transform:translateX(-50%)"}">${l.text}</span>`);
-    ticks(); set(x);
+    marks(wide); ticks(); set(x);
   };
   const run = (from: number, to: number, ms: number) => { stop(); if (still()) return set(to); stop = animate(ms, (k) => set(from + (to - from) * ease(k))); };
 

@@ -2,8 +2,8 @@ import { biography, type Lift } from "../core/lives.ts";
 import type { Unit } from "../core/types.ts";
 import { dateLong, daysBetween, num } from "../core/units.ts";
 import { css, mark } from "./heat.ts";
-import { his } from "../words.ts";
-import { animate, axis, bestAt, crisp, labels, nearest, still } from "./time.ts";
+import { his, turns } from "../words.ts";
+import { animate, axis, bestAt, crisp, labels, nearest, place, still } from "./time.ts";
 
 const GAP = 28;
 export interface Spot { w: number; t: number; heat: number; away: number }
@@ -36,8 +36,7 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
     for (const l of labels(a, R - L)) {
       const X = L + l.x * (R - L);
       g.fillStyle = "#b7a79c"; g.fillText(l.text, X, H - 6);
-      const first = maxes.findIndex((m) => x(ss[m.from]!.t) <= X);
-      if (l.x && first >= 0) { const top = T + first * step; g.fillStyle = "#f6ece4"; g.globalAlpha = 0.09; g.fillRect(X, top, 1, H - 30 - top); g.globalAlpha = 1; }
+      g.fillStyle = "#f6ece4"; g.globalAlpha = 0.3; g.fillRect(X, H - 36, 1, 9); g.globalAlpha = 1;
     }
     const ends = "last workout", wide = g.measureText(ends).width, last = labels(a, R - L).at(-1);
     if (upto === 1 && (!last || L + last.x * (R - L) + 60 < R - wide)) { g.fillStyle = "#b7a79c"; g.fillText(ends, R - wide, H - 6); }
@@ -52,6 +51,12 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
       const light = g.createLinearGradient(0, Y - h / 2, 0, Y + h / 2);
       light.addColorStop(0, "rgb(255 240 225 / .26)"); light.addColorStop(0.38, "rgb(255 240 225 / 0)"); light.addColorStop(1, "rgb(28 14 8 / .34)");
       g.fillStyle = light; g.fill();
+      if (!on || h < 19) continue;
+      // The chosen rod says what its colors mean.
+      g.globalAlpha = 1; g.font = `500 ${small ? 13 : 15}px Clash, sans-serif`; g.fillStyle = "#1c0e08"; g.textBaseline = "middle";
+      const words = turns(lift, m.w).filter((c) => c.t <= stopT);
+      place(words.map((c) => ({ x: x(c.t) + 9, w: g.measureText(c.word).width })), x0 + 12, x1 - 9).forEach((X, i) => { if (X !== null) g.fillText(words[i]!.word, X, Y + 1); });
+      g.textBaseline = "alphabetic"; g.font = "400 15px Switzer, sans-serif";
     }
     g.globalAlpha = 1;
     if (at !== null && upto === 1) { g.fillStyle = "#f6ece4"; g.beginPath(); g.roundRect(x(at) - 1.5, y(sel) - thick * 1.15, 3, thick * 2.3, 1.5); g.fill(); }

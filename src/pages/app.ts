@@ -120,7 +120,7 @@ async function remove() {
     try { await disconnect(); } catch { return tell("Hevy is still connected: our server did not answer. Try again in a minute."); }
   }
   const gone = await forget();
-  try { localStorage.removeItem(UNIT); localStorage.removeItem(GYM); } catch { /* nothing was kept */ }
+  try { localStorage.removeItem(UNIT); localStorage.removeItem(GYM); sessionStorage.removeItem(STOP); } catch { /* nothing was kept */ }
   useGym({});
   log = null; lifts = []; all = [];
   history.replaceState(null, "", "/app");
@@ -135,7 +135,7 @@ function chrome() {
   const who = log.source === "sample" ? `${DEMO_NAME}'s sample log` : log.source === "file" ? "Your export file" : log.name ? `${log.name}'s log` : "Your log";
   html(bar, `<a class="name" href="/">Old Max</a><nav class="main" aria-label="Main" data-overlap-ok><a href="#/today">Today</a><a href="#/">Workouts</a><a href="#/lifts">Lifts</a></nav>
     <details class="menu"><summary>${esc(who)}</summary><div class="drop"><p>${many(all.length, "workout")}${from}. ${log.source === "hevy" ? `Read from Hevy on ${new Date(log.synced).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : log.source === "file" ? `Opened on ${dateLong(log.synced)}. It stays in this browser.` : "Walt is made up. His numbers follow a normal three-year program."}</p>
-    <div id="units"></div><a class="gym" href="#/gym">My gym <span>${num(kit(unit).bar)} ${unit} bar, ${kit(unit).plates.length} plate sizes</span></a><div class="do" style="display:grid;gap:8px">${log.source === "hevy" ? `<button class="btn" data-do="read" type="button">Read Hevy again</button>` : log.source === "file" ? `<button class="btn" data-do="file" type="button">Open a newer file</button>` : `<a class="btn" href="/app">Open my own log</a>`}${mine ? `<button class="btn line" data-do="ask" type="button">${isLinked() ? "Disconnect and delete" : "Delete this log"}</button>` : ""}</div></div></details>`);
+    <div id="units"></div><a class="gym" href="#/gym">My gym <span>${num(kit(unit).bar)} ${unit} bar, ${many(kit(unit).plates.length, "plate size")}</span></a><div class="do" style="display:grid;gap:8px">${log.source === "hevy" ? `<button class="btn" data-do="read" type="button">Read Hevy again</button>` : log.source === "file" ? `<button class="btn" data-do="file" type="button">Open a newer file</button>` : `<a class="btn" href="/app">Open my own log</a>`}${mine ? `<button class="btn line" data-do="ask" type="button">${isLinked() ? "Disconnect and delete" : "Delete this log"}</button>` : ""}</div></div></details>`);
   const menu = find<HTMLDetailsElement>("details", bar), units = $("units"), box = find(".do", bar);
   units.className = "switch";
   html(units, (["lb", "kg"] as Unit[]).map((u) => `<button type="button" data-u="${u}" aria-pressed="${u === unit}">${u === "lb" ? "Pounds" : "Kilograms"}</button>`).join(""));
@@ -258,7 +258,7 @@ function home() {
     prev!.disabled = open === 0; next!.disabled = open === all.length - 1;
     line.show(open);
     const left = d.entries.filter((t) => !d.lifts.some((l) => l.lift.title === t));
-    html(box, `<div class="side"><div class="day" aria-live="polite"></div>${left.length ? `<p class="aside">No weight to follow: ${left.map(esc).join(", ")}.</p>` : ""}</div><div class="many">${d.lifts.length ? `<div class="liftrow"><span class="small">Each set next to the day it was your max</span><div class="sw"></div></div>` : ""}${d.lifts.map(({ lift }) => `<div class="one"><div class="liftrow"><a href="${link(lift)}">${esc(plain(lift.title))}</a><span class="small">${unit}</span></div><div class="steps"></div></div>`).join("")}</div>`);
+    html(box, `<div class="news"><div class="day" aria-live="polite"></div>${left.length ? `<p class="aside">No weight to follow: ${left.map(esc).join(", ")}.</p>` : ""}</div><div>${d.lifts.length ? `<div class="setshead"><span class="small">Each set next to the day it was your max</span><div class="sw"></div></div>` : ""}<div class="many">${d.lifts.map(({ lift }) => `<div class="one"><div class="liftrow"><a href="${link(lift)}">${esc(plain(lift.title))}</a><span class="small">${unit}</span></div><div class="steps"></div></div>`).join("")}</div></div>`);
     dayCard(find(".day", box), d, unit, 6, false);
     const rungs = d.lifts.map(({ lift, i: k }, n) => ladder(box.querySelectorAll<HTMLElement>(".steps")[n]!, { lift, i: k, unit }));
     inner.push(...rungs.map((r) => r.end));
@@ -287,9 +287,9 @@ function one(lift: Lift) {
   const ss = lift.sessions, end = ss.length - 1, best = ss[end]!.best, maxes = lift.reigns.filter((r) => !r.start).reverse(), n = oldCount(lift);
   html(view, `<section class="page"><div class="wrap"><h1>${esc(plain(lift.title))} <span>${n ? `${many(n, "old max", "old maxes")} in ${many(ss.length, "workout")}` : many(ss.length, "workout")}</span></h1>
     <div class="chart"></div><div class="bio"><p class="big"></p><dl></dl></div><div class="acts"><a class="btn go" href="${toRack(lift, lately(lift))}">Warm up for it</a><a class="btn line watch"></a><button class="btn line" id="play" type="button">Play the whole log</button><p class="small spot" aria-live="polite"></p></div>
-    ${maxes.length ? `<table class="table"><caption class="sr">Every max of this lift</caption><thead><tr><th>Weight, ${unit}</th><th>Your max on</th><th>Held for</th><th>First warm-up</th><th>Most reps</th><th>Of your best today</th><th></th></tr></thead><tbody>${maxes.map((r) => {
+    ${maxes.length ? `<table class="table"><caption class="sr">Every max of this lift</caption><thead><tr><th>Weight, ${unit}</th><th>Your max on</th><th>Held for</th><th>First warm-up</th><th>Most reps</th><th>Of your best today</th></tr></thead><tbody>${maxes.map((r) => {
       const b = biography(lift, r.w)!, t = ss[r.from]!.t;
-      return `<tr><td>${num(r.w)}</td><td data-l="Your max on">${dateLong(t)}</td><td data-l="Held for">${r.until === null ? "still is" : span(Math.max(1, daysBetween(t, ss[r.until]!.t)))}</td><td data-l="First warm-up">${b.cooled ? dateLong(b.cooled) : b.backed && !b.passed ? "only after the top set" : "not yet"}</td><td data-l="Most reps">${b.most.reps}, on ${dateLong(b.most.t)}</td><td data-l="Of your best today"><span class="bar" style="width:${Math.round(Math.min(1, b.heatNow) * 74)}px;background:${css(mark(b.heatNow))}"></span>${Math.round(b.heatNow * 100)}%</td><td><a class="text" href="${link(lift, r.w)}">Watch it</a></td></tr>`;
+      return `<tr><td><a href="${link(lift, r.w)}" aria-label="Watch ${num(r.w)} day by day">${num(r.w)}</a></td><td data-l="Your max on">${dateLong(t)}</td><td data-l="Held for">${r.until === null ? "still is" : span(Math.max(1, daysBetween(t, ss[r.until]!.t)))}</td><td data-l="First warm-up">${b.cooled ? dateLong(b.cooled) : b.backed && !b.passed ? "only after the top set" : "not yet"}</td><td data-l="Most reps">${b.most.reps}, on ${dateLong(b.most.t)}</td><td data-l="Of your best today"><span class="bar" style="width:${Math.round(Math.min(1, b.heatNow) * 74)}px;background:${css(mark(b.heatNow))}"></span>${Math.round(b.heatNow * 100)}%</td></tr>`;
     }).join("")}</tbody></table>` : `<p class="lead2" style="margin-top:32px">No new max yet since the first two days. Those are you finding a starting weight, so they don't count.</p>`}
     <p class="aside">Your best is an estimate of one rep from the last twelve weeks of sets: ${num(Math.round(best))} ${unit} today.</p></div></section>`);
   const show = (w: number) => {
@@ -305,18 +305,21 @@ function one(lift: Lift) {
 }
 
 const toRack = (lift: Lift, w: number, done = 0) => `#/today/${encodeURIComponent(lift.ex)}/${w}${done ? `/${done}` : ""}`;
-/** Where the last warm-up stopped, so that a look at another page does not start it over. */
-let stop: { ex: string; w: number; done: number; unit: Unit; at: number } | null = null;
-const HOURS = 3 * 3_600_000;
+/** Where today's warm-ups stopped, so that a look at another page or a reload does not start them over. Gone with the tab. */
+interface Stop { ex: string; unit: Unit; at: number; all: [string, { w: number; done: number }][] }
+const STOP = "old-max-today", HOURS = 3 * 3_600_000;
+function stopped(): Stop | null {
+  try { const s = JSON.parse(sessionStorage.getItem(STOP) ?? "null") as Stop | null; return s && s.unit === unit && Date.now() - s.at < HOURS && Array.isArray(s.all) ? s : null; } catch { return null; }
+}
 /** The page for the gym: what to put on the bar next. Its state lives in the address, so a locked phone comes back to the same step. */
 function today(lift: Lift | undefined, w: number, done: number) {
   title("Today");
-  const again = !lift && stop && stop.unit === unit && Date.now() - stop.at < HOURS ? lifts.find((l) => l.ex === stop!.ex) : undefined;
-  if (again) { lift = again; w = stop!.w; done = stop!.done; history.replaceState(null, "", toRack(lift, w, done)); }
+  const stop = stopped(), kept = new Map(stop?.all), again = lift ? undefined : lifts.find((l) => l.ex === stop?.ex), at = again && kept.get(again.ex);
+  if (again && at) { lift = again; w = at.w; done = at.done; history.replaceState(null, "", toRack(lift, w, done)); }
   // Lifts trained lately come first. The weight starts from the heaviest set of the last time.
   const list = [...lifts].sort((a, b) => b.sessions.at(-1)!.t - a.sessions.at(-1)!.t || b.sessions.length - a.sessions.length), first = lift ?? list[0]!;
   html(view, `<section class="page"><div class="wrap"><h1 class="sr">Today</h1><div class="rackbox"></div><p class="aside">Old Max can only read, so log the set in Hevy as usual. Wrong bar or plates? <a class="text" href="#/gym">Change them in My gym</a>.</p></div></section>`);
-  stops.push(rack(find(".rackbox"), { lifts: list, lift: first, w: w > 0 && w <= 2000 ? w : lately(first), unit, done, changed: (l, x, d) => { stop = { ex: l.ex, w: x, done: d, unit, at: Date.now() }; history.replaceState(null, "", toRack(l, x, d)); } }).end);
+  stops.push(rack(find(".rackbox"), { lifts: list, lift: first, w: w > 0 && w <= 2000 ? w : lately(first), unit, done, kept, changed: (l, x, d) => { try { sessionStorage.setItem(STOP, JSON.stringify({ ex: l.ex, unit, at: Date.now(), all: [...kept] } satisfies Stop)); } catch { /* it stays in the address */ } history.replaceState(null, "", toRack(l, x, d)); } }).end);
   // The screen stays on while the page is open. Not every phone allows it.
   let lock: { release: () => Promise<void> } | null = null, gone = false;
   const wake = () => { if (document.visibilityState === "visible" && !gone) void navigator.wakeLock?.request("screen").then((l) => { if (gone) void l.release(); else lock = l; }, () => {}); };

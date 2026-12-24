@@ -18,7 +18,7 @@
   --black: #1c0e08;
   --bg: var(--iron); --ink: var(--chalk); --plate: #cbbfb5;
   --pad: clamp(20px, 3.9vw, 56px);
-  --section: clamp(72px, 8vw, 116px);
+  --section: clamp(64px, 6.4vw, 92px);
   --line: color-mix(in srgb, var(--ink) 16%, transparent);
   --ease: cubic-bezier(.16, 1, .3, 1);
 }
@@ -49,8 +49,8 @@ html { scrollbar-color: #6b5750 var(--iron); caret-color: var(--hot); }
 .btn.go { padding-right: 12px; }
 .btn.go::after { content: ""; width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle, var(--chalk) 0 3.6px, transparent 4.2px), radial-gradient(circle, transparent 0 9.6px, rgb(28 14 8 / .32) 10.2px 11.4px, transparent 12px), linear-gradient(#ff9c5b, #ee7632); transition: transform .45s var(--ease); }
 .btn.go:hover::after { transform: translateX(3px) rotate(40deg); }
-.btn.line { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); box-shadow: none; }
-.btn.line:hover { background: color-mix(in srgb, var(--ink) 17%, transparent); }
+.btn.line { background: none; color: var(--ink); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 34%, transparent); }
+.btn.line:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent); }
 .btn[disabled] { opacity: .4; cursor: default; pointer-events: none; }
 .text { text-underline-offset: 5px; text-decoration-thickness: 1px; }
 
@@ -63,7 +63,7 @@ html { scrollbar-color: #6b5750 var(--iron); caret-color: var(--hot); }
 /* one weight and its years */
 .story { display: grid; grid-template-rows: 1fr auto; position: relative; min-width: 0; }
 .story .say { text-align: center; padding: 0 var(--pad); align-self: end; min-width: 0; }
-.story .on { font-size: 19px; font-variant-numeric: tabular-nums; min-height: 1.5em; }
+.story .on { text-wrap: balance; font-size: 19px; font-variant-numeric: tabular-nums; min-height: 1.5em; }
 .huge { letter-spacing: -.035em; line-height: .96; margin: 8px 0 18px; white-space: nowrap; font-size: 9vw; }
 .huge.two .nw { display: block; }
 .story .lead { font-size: 19px; line-height: 1.45; max-width: 40em; margin: 0 auto; text-wrap: balance; }
@@ -86,6 +86,7 @@ html { scrollbar-color: #6b5750 var(--iron); caret-color: var(--hot); }
 .knob { position: absolute; top: 5px; width: 34px; height: 54px; margin-left: -17px; border-radius: 17px; background: var(--ink); pointer-events: none; display: grid; place-items: center; }
 .knob::after { content: ""; width: 14px; height: 10px; background: linear-gradient(var(--bg) 0 0) center/14px 2px no-repeat; clip-path: none; }
 .knob::before { content: ""; position: absolute; width: 14px; height: 9px; border-left: 2px solid var(--bg); border-right: 2px solid var(--bg); }
+.turns span { position: absolute; bottom: calc(50% + 14px); font-size: 15px; line-height: 20px; white-space: nowrap; pointer-events: none; color: color-mix(in srgb, var(--ink) 84%, transparent); transition: opacity .25s, visibility .25s; } .turns .under { opacity: 0; visibility: hidden; }
 .years { position: relative; height: 26px; font-size: 15px; }
 .years .y { position: absolute; }
 .years .tall { position: absolute; right: 0; }
@@ -131,8 +132,8 @@ html { scrollbar-color: #6b5750 var(--iron); caret-color: var(--hot); }
 .lanes b { font: 500 22px/1.1 Clash, sans-serif; letter-spacing: -.02em; color: var(--ink); min-width: 50px; }
 .lanes [aria-pressed=true] { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .lanes button.sr { width: 1px; min-height: 1px; padding: 0; }
-.field.small { height: clamp(260px, calc(var(--rods) * 42px + 74px), 1000px); }
-.field.small .lanes button { width: 54px; justify-content: center; padding: 0; min-height: 40px; } .field.small .lanes b { font-size: 17px; min-width: 0; }
+.field.small { height: clamp(260px, calc(var(--rods) * 45px + 74px), 1060px); }
+.field.small .lanes button { width: 54px; justify-content: center; padding: 0; min-height: 44px; } .field.small .lanes b { font-size: 17px; min-width: 0; }
 .field.small .note { font-size: 13px; }
 .note { position: absolute; font-size: 15px; line-height: 22px; white-space: nowrap; pointer-events: none; color: var(--dust); } .note b { color: var(--ink); }
 /* in front of the bar */
@@ -143,15 +144,15 @@ html { scrollbar-color: #6b5750 var(--iron); caret-color: var(--hot); }
 .chip:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); } .chip[aria-pressed=true] { background: var(--chalk); color: var(--black); }
 select.chip { appearance: none; padding-right: 42px; background-image: linear-gradient(45deg, transparent 50%, currentColor 51% 60%, transparent 61%), linear-gradient(-45deg, transparent 50%, currentColor 51% 60%, transparent 61%); background-size: 8px 8px; background-position: right 24px top 20px, right 17px top 20px; background-repeat: no-repeat; max-width: 210px; } .chip option { color: var(--black); background: var(--chalk); }
 .now { text-align: center; border-radius: 26px; padding: 30px 28px 32px; background: radial-gradient(ellipse 80% 60% at 50% 66%, color-mix(in oklab, var(--plate) 22%, var(--iron)), color-mix(in srgb, var(--chalk) 5%, var(--iron))); transition: --plate .7s linear; }
-.dial { display: flex; align-items: center; justify-content: center; gap: clamp(30px, 4vw, 52px); }
-.dial > button { position: relative; flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer; background: color-mix(in srgb, var(--ink) 11%, transparent); touch-action: manipulation; transition: background .25s, transform .2s; -webkit-touch-callout: none; user-select: none; }
+.dial { display: flex; align-items: center; justify-content: center; gap: 10px 14px; } .dial .to { font-weight: 500; }
+.dial > button { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; background: color-mix(in srgb, var(--ink) 11%, transparent); touch-action: manipulation; transition: background .25s, transform .2s; -webkit-touch-callout: none; user-select: none; }
 .dial > button:hover { background: color-mix(in srgb, var(--ink) 19%, transparent); } .dial > button:active { transform: scale(.93); }
-.dial > button::before, .dial > button[data-by="1"]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 20px; height: 2.5px; border-radius: 2px; background: var(--ink); } .dial > button[data-by="1"]::after { transform: rotate(90deg); }
-.dial label { position: relative; min-width: 0; cursor: text; } .dial i { position: absolute; left: calc(100% - 1px); bottom: 10px; font-style: normal; font-size: 19px; line-height: 1; color: var(--dust); }
-.dial input { width: 1.9em; border: 0; background: none; text-align: center; padding: 0; font: 500 54px/1 Clash, sans-serif; letter-spacing: -.045em; border-radius: 14px; }
+.dial > button::before, .dial > button[data-by="1"]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 2px; border-radius: 2px; background: var(--ink); } .dial > button[data-by="1"]::after { transform: rotate(90deg); }
+.dial label { display: flex; align-items: baseline; gap: 5px; min-width: 0; cursor: text; } .dial i { font-style: normal; font-size: 16px; line-height: 1; color: var(--dust); }
+.dial input { width: 1.9em; border: 0; background: none; text-align: center; padding: 0; font: 500 32px/1.2 Clash, sans-serif; letter-spacing: -.04em; border-radius: 10px; }
 .dial input:focus { outline: none; background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.knows { text-wrap: balance; min-height: 1.5em; margin-top: 4px; color: color-mix(in srgb, var(--ink) 80%, transparent); }
-.now .live { margin-top: 58px; } .now .ironbox { width: 100%; margin: 34px 0 10px; } .now .cap { bottom: calc(50% + 22px); } .now .cap .is { font-size: clamp(48px, 5vw, 72px); line-height: 1; letter-spacing: -.035em; } .now .cap .on { font-size: 19px; margin-top: 8px; color: var(--ink); }
+.knows { text-wrap: balance; min-height: 1.5em; margin-top: 6px; font-size: 16px; color: color-mix(in srgb, var(--ink) 80%, transparent); }
+.now .live { margin-top: clamp(16px, 3.4svh, 34px); } .now .ironbox { width: min(100%, 76svh); margin: clamp(10px, 2.6svh, 24px) auto clamp(12px, 2.4svh, 22px); } .now .cap { position: static; } .now .cap .is { font-size: clamp(60px, min(7.6vw, 13svh), 116px); line-height: .95; letter-spacing: -.04em; } .now .cap .on { font-size: 21px; margin-top: 10px; color: var(--ink); } .then { margin-top: -18px; }
 .up { display: flex; justify-content: center; gap: 9px; margin-bottom: 24px; } .up i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, var(--iron) 0 2px, transparent 2.6px), var(--c); opacity: .45; transition: opacity .3s, transform .4s var(--ease); } .up .past { opacity: .18; } .up .here { opacity: 1; transform: scale(1.3); }
 .now .btn { min-width: 250px; }
 .way h3, .got h3, .met h3 { font-size: 27px; letter-spacing: -.02em; }
@@ -162,11 +163,11 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 .way li i { width: 26px; height: 26px; border-radius: 50%; grid-row: 1 / span 2; background: radial-gradient(circle, var(--iron) 0 3px, transparent 3.6px), radial-gradient(circle, transparent 0 7.6px, rgb(28 14 8 / .35) 8.2px 9.2px, transparent 9.8px), var(--c); transition: opacity .3s; }
 .way li b { font: 500 34px/1 Clash, sans-serif; letter-spacing: -.03em; grid-row: 1 / span 2; } .way .x { color: var(--dust); grid-row: 1 / span 2; }
 .way .do { align-self: end; line-height: 1.3; } .way .was { grid-column: 4; font-size: 15px; color: var(--dust); line-height: 1.3; } .way .was:empty { display: none; } .way button:has(.was:empty) .do { grid-row: 1 / span 2; align-self: center; }
-.way li.past button { opacity: .5; } .way li.past b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.way li.past button { color: color-mix(in srgb, var(--dust) 84%, var(--iron)); } .way li.past :is(b, .x, .was) { color: inherit; } .way li.past i { opacity: .45; } .way li.past b { text-decoration: line-through; text-decoration-thickness: 2px; }
 .reps { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin: 16px 0 14px; }
 .reps button { min-height: 54px; border: 0; border-radius: 14px; cursor: pointer; font: 500 21px/1 Clash, sans-serif; background: color-mix(in srgb, var(--ink) 9%, transparent); transition: background .25s, color .25s; touch-action: manipulation; }
 .reps button:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); } .reps button[aria-pressed=true] { background: var(--chalk); color: var(--black); }
-.verdict { border-radius: 18px; padding: 20px 24px 22px; background: color-mix(in srgb, var(--ink) 7%, transparent); } .verdict.up { background: var(--ember); }
+.verdict { border-radius: 18px; padding: 20px 24px 22px; background: color-mix(in srgb, var(--ink) 7%, transparent); } .verdict.up { background: radial-gradient(ellipse 90% 130% at 12% 0, #7a3521, #54291c); }
 .verdict b { display: block; font: 500 clamp(24px, 2.3vw, 32px)/1.1 Clash, sans-serif; letter-spacing: -.025em; margin-bottom: 6px; }
 .met ul { margin-top: 12px; } .met li { display: grid; grid-template-columns: 130px auto minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 13px 0; border-top: 1px solid var(--line); color: var(--dust); } .met li b { font: 500 23px/1.1 Clash, sans-serif; color: var(--ink); }
 .met li button { justify-self: start; border: 0; border-radius: 12px; min-height: 40px; padding: 0 14px; background: color-mix(in srgb, var(--ink) 9%, transparent); cursor: pointer; font: 500 20px/1 Clash, sans-serif; color: var(--ink); transition: background .25s; } .met li button:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); }
@@ -174,18 +175,18 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 .bio { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px 28px; align-items: center; margin-top: 28px; border-top: 1px solid var(--line); padding-top: 26px; }
 .bio .big { font-size: 84px; letter-spacing: -.04em; }
 .bio dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 32px; }
-.bio dt { font-size: 15px; color: var(--dust); } .bio dd { margin: 0; font-weight: 500; line-height: 1.35; }
+.bio dt { font-size: 15px; color: var(--dust); } .bio dd { margin: 0; font-weight: 500; line-height: 1.35; text-wrap: balance; }
 
 /* what changed on one day */
 .day { border-radius: 22px; padding: 28px 32px 32px; min-height: 356px; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--chalk) 26%, transparent); transition: background .6s; }
-.day.new { background: var(--ember); box-shadow: none; }
+.day.new { background: radial-gradient(ellipse 90% 130% at 12% 0, #7a3521, #54291c); box-shadow: none; }
 .day.cool { background: var(--deep); box-shadow: none; --second: var(--dust); }
 .day .d { display: flex; justify-content: space-between; gap: 16px; font-size: 16px; padding-bottom: 20px; }
 .day li { padding: 16px 0 18px; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
 .day li:first-child { border: 0; padding-top: 0; }
 .day li b { display: block; font: 500 21px/1.2 Clash, sans-serif; letter-spacing: -.015em; }
 .day li:first-child b { font-size: clamp(28px, 3vw, 42px); line-height: 1.04; letter-spacing: -.03em; margin-bottom: 8px; }
-.day li span { font-size: 16px; }
+.day li span { font-size: 16px; display: block; text-wrap: pretty; }
 .walk { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 16px; }
 .marks { margin-top: 14px; }
 .walk canvas { width: calc(100% - 10px); height: 50px; margin-left: 10px; cursor: pointer; }
@@ -204,7 +205,7 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
   .way li button { grid-template-columns: 24px 66px 46px minmax(0, 1fr); column-gap: 10px; padding: 10px 12px; } .way li b { font-size: 30px; } .way .do, .way .was { letter-spacing: -.01em; }
 }
 @media (max-width: 1000px) {
-  .rack { grid-template-columns: minmax(0, 1fr); gap: 30px; } .side { display: contents; } .way { order: 1; } .got { order: 2; } .met { order: 3; }
+  .rack { grid-template-columns: minmax(0, 1fr); gap: 30px; } .side { display: contents; } .got { order: 1; } .way { order: 2; } .met { order: 3; }
 }
 @media (max-width: 1100px) {
   .head { grid-template-columns: minmax(0, 1fr); align-items: start; } .switch { justify-self: start; }
@@ -221,7 +222,7 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 }
 @media (max-width: 720px) {
   .pick { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); scrollbar-width: none; } .pick::-webkit-scrollbar { display: none; }
-  .now { padding: 22px 14px 20px; border-radius: 22px; } .dial > button { width: 60px; height: 60px; } .dial input.long { font-size: 46px; } .up { margin-bottom: 18px; } .now .live { margin-top: 0; } .now .cap { position: static; padding: 18px 0 0; } .now .ironbox { margin: 14px 0 12px; } .now .btn { width: 100%; }
+  .now { padding: 22px 14px 20px; border-radius: 22px; } .dial .to { flex: 1 1 100%; } .dial { flex-wrap: wrap; } .dial > button { width: 52px; height: 52px; } .dial input { font-size: 38px; } .up { margin-bottom: 18px; } .now .live { margin-top: 0; } .now .cap { padding: 20px 0 0; } .now .cap .is { font-size: clamp(56px, 19vw, 88px); } .now .cap .on { font-size: 19px; } .now .ironbox { width: 100%; margin: 14px 0 12px; } .now .btn { width: 100%; }
   .way li button { grid-template-columns: 22px 60px 44px minmax(0, 1fr); column-gap: 9px; padding: 8px 10px; } .way .long li button { grid-template-columns: 22px 86px 44px minmax(0, 1fr); } .way li b { font-size: 29px; } .way .do, .way .was { font-size: 15px; letter-spacing: -.01em; } .way li i { width: 24px; height: 24px; }
   .reps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }

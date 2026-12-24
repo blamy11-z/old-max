@@ -29,7 +29,7 @@
 <section class="section" id="today">
   <div class="wrap">
     <div class="head"><h2>Say what you lift today. <span>Get the way up to it.</span></h2>
-      <p class="lead2">Old Max copies your own warm-up from the day you lifted closest to that weight and tells you which plates to change. Nothing logged? It suggests one and says so. Try it on Walt's log.</p></div>
+      <p class="lead2">Old Max copies your own warm-up from the day you worked up to that weight, or close to it, and tells you which plates to change. Nothing logged? It suggests one and says so. Try it on Walt's log.</p></div>
     <div id="rack"></div>
   </div>
 </section>
@@ -56,8 +56,7 @@
 <section class="section deep middle" id="stays">
   <div class="wrap">
     <h2>Your log goes to you. <span>We never see it.</span></h2>
-    <p class="lead2">Old Max has no database. The page asks Hevy for your workouts itself and keeps them in this browser. Our server handles the sign-in and nothing else.</p>
-    <div class="route"><div><b>Hevy</b><p>Your workouts, exercise names and whether you use pounds or kilos. Read only.</p></div><span class="wire"><i>workouts</i></span><div class="you"><b>Your browser</b><p>Does the math, keeps the log, draws everything. Disconnect wipes it.</p></div><span class="wire thin"><i>sign-in</i></span><div><b>Old Max</b><p>Swaps the sign-in code for a key and hands it to your browser.</p></div></div>
+    <p class="lead2">Old Max has no database. The page asks Hevy for your workouts itself, read only, and keeps them in this browser. Our server handles the sign-in and nothing else. Disconnect wipes it all.</p>
     <p>Rather not sign in? <a class="text" href="/app">Open a Hevy export file</a> instead. It is read on your device.</p>
   </div>
 </section>
@@ -67,7 +66,7 @@
     <h2>{{peopleWithCooledMax}} of {{people}} lifters <span>already warm up with an old max.</span></h2>
     <div class="discs" id="discs" role="img" aria-label="{{people}} plates, {{peopleWithCooledMax}} of them orange"></div>
     <div class="tally"><p class="lead2">Before building this we checked that it happens to other people. {{people}} lifters keep their training logs in public on GitHub. We ran Old Max over all {{sets}} sets.</p>
-      <p class="half"><b>{{medianDays}} days</b><span>is the middle wait from max to warm-up, on every lift, curls included. {{cooledMaxes}} of {{oldMaxes}} old maxes have got there so far.</span></p>
+      <p class="half"><b>{{medianDays}} days</b><span>is the middle wait from max to warm-up, curls included. A quarter took more than {{threeQuarterDays}}, like Walt's 185. {{cooledMaxes}} of {{oldMaxes}} old maxes have got there so far.</span></p>
       <p class="small">Warm-up means a heavier set followed that day and the weight was under 80% of the lifter's best. Measured {{measured}} with the code this site runs. {{hevyFiles}} logs are Hevy exports, the rest come from Strong. People who publish their logs are keener than most, so yours may be slower.</p></div>
     <div class="limits"><h3>What it can't tell you</h3>
       <dl class="cant">
@@ -80,7 +79,7 @@
 </section>
 
 <section class="blaze" id="now">
-  <div class="last"><p class="on">Dec 22, 2026: 1 rep, fifth set</p><h2 class="huge" id="last-head">245 is your max. <br>For now.</h2><div class="ironbox" id="last-iron"></div>
+  <div class="last"><p class="on">Dec 22, 2026: 1 rep in the fifth set</p><h2 class="huge" id="last-head">245 is Walt's max. <br>For now.</h2><div class="ironbox" id="last-iron"></div>
     <div class="acts"><a class="btn go" href="/app">Open my Hevy log</a><a class="btn line" href="/app?log=sample">Try a sample log first</a></div></div>
   <footer class="foot"><p>Old Max is an independent companion for Hevy. Hevy did not make it and does not endorse it.</p><nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
 </section>

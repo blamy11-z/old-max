@@ -33,6 +33,16 @@ export function labels(a: Axis, width: number, gap = 64): { x: number; text: str
   }
   return out;
 }
+/** Where words fit in one line, the most important first: at their own spot or pushed back from the edge. Null when another word is there. */
+export function place(all: { x: number; w: number }[], from: number, to: number): (number | null)[] {
+  const put: [number, number][] = [];
+  return all.map(({ x, w }) => {
+    const l = Math.min(x, to - w);
+    if (l < from || put.some(([a, b]) => l < b + 12 && l + w > a - 12)) return null;
+    put.push([l, l + w]);
+    return l;
+  });
+}
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2);
 /** Runs until done or stopped. Returns the stop. */
