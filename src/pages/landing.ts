@@ -33,7 +33,7 @@ $("summer").addEventListener("click", () => {
   const low = ss.slice(gap + 1, gap + 14).reduce((m, s) => (s.best < m.best ? s : m), b);
   chart.pick(r.w);
   chart.play(Math.max(0, (a.t - ss[0]!.t) / (ss.at(-1)!.t - ss[0]!.t) - 0.08), 2600);
-  note.textContent = `${span(daysBetween(a.t, b.t))} without a bench. ${num(r.w)} was ${Math.round((r.w / a.best) * 100)}% of his best before it and ${Math.round((r.w / low.best) * 100)}% on ${dateLong(low.t)}.`;
+  note.textContent = `${span(daysBetween(a.t, b.t))} without a bench. ${num(r.w)} was ${Math.round((r.w / a.best) * 100)}% of his best before it and ${r.w >= low.best ? "as good as a max" : `${Math.round((r.w / low.best) * 100)}%`} on ${dateLong(low.t)}.`;
 });
 
 // Every workout, with what changed in it.

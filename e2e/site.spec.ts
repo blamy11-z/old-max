@@ -488,7 +488,7 @@ test.describe("inside a log", () => {
     for (let i = 0; i < 40; i++) {
       const seen = await page.locator(".row").evaluateAll((r) => r.map((e) => e.querySelector(".when .n")!.textContent!));
       held += seen.filter((t) => t.startsWith("Your max that day since")).length;
-      for (const t of seen) expect(t).toMatch(/^(was your max on|Your max now|Your max that day|you passed it on|where you started|The heaviest so far)/);
+      for (const t of seen) expect(t).toMatch(/^(was your max on|Your max now|Your max that day|you passed it (on|the same day)|where you started|The heaviest so far)/);
       await page.getByRole("button", { name: "Earlier" }).click();
     }
     expect(held).toBeGreaterThan(5);

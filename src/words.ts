@@ -34,7 +34,7 @@ export function say(c: Chapter, unit: Unit): Line {
   const u = ` ${unit}`;
   switch (c.kind) {
     case "heaviest": return { big: `${num(c.w)} is your new max`, small: `${reps(c.reps)}. ${num(c.prev)}${u} held the top for ${span(c.held)}.` };
-    case "cooled": return { big: `${num(c.w)} is a warm-up now`, small: `It was your max on ${dateLong(c.max)}, ${span(c.days)} ago. ${reps(c.reps)}, then on to ${num(c.next)}.` };
+    case "cooled": return { big: `${num(c.w)} is a warm-up now`, small: `It was your max on ${dateLong(c.max)}, ${span(c.days)} ago. ${reps(c.reps)} on the way to ${num(c.next)}.` };
     case "reps": return { big: `${reps(c.reps)} at ${num(c.w)}`, small: `Your most at this weight. It was ${c.prev} on ${dateLong(c.prevT)}.` };
     case "back": return { big: `${num(c.w)} is back`, small: `${reps(c.reps)}, after ${span(c.days)} without it.` };
     case "hot": return { big: `${num(c.w)} got heavier`, small: `It is ${Math.round(c.now * 100)}% of what you can lift now. At your best, ${dateLong(c.peakT)}, it was ${Math.round(c.was * 100)}%.` };
@@ -59,8 +59,8 @@ export function turns(lift: Lift, w: number): { t: number; word: string }[] {
 /** The same words about somebody else: the sample log is Walt's. */
 export const his = (s: string) => s.replace(/\bYour\b/g, "His").replace(/\byour\b/g, "his");
 
-/** What the chart says about the spot under the pointer. */
-export const pointed = (s: { w: number; t: number; heat: number }) => `${dateLong(s.t)}: ${num(s.w)} was ${Math.round(s.heat * 100)}% of the best that day.`;
+/** What the chart says about the spot under the pointer. The best is an estimate, so an old max can pass it after a break. */
+export const pointed = (s: { w: number; t: number; heat: number }) => `${dateLong(s.t)}: ${num(s.w)} was ${s.heat >= 1 ? "as good as a max" : `${Math.round(s.heat * 100)}% of the best`} that day.`;
 
 /** A weight's life as short facts: label and value. */
 export function facts(lift: Lift, b: Bio): [string, string][] {
@@ -69,7 +69,7 @@ export function facts(lift: Lift, b: Bio): [string, string][] {
     const from = lift.sessions[r.from]!.t, until = r.until === null ? null : lift.sessions[r.until]!.t;
     out.push([r.start ? "Where you started" : "Your max", until === null ? `since ${dateLong(from)}` : `${dateLong(from)}, for ${span(Math.max(1, Math.round((until - from) / 86_400_000)))}`]);
     if (isOld(r, end) && b.cooled) out.push(["First warm-up", `${dateLong(b.cooled)}, ${span(Math.round((b.cooled - from) / 86_400_000))} later`]);
-    else if (isOld(r, end) && b.backed) out.push(["First after the top set", dateLong(b.backed)]);
+    else if (isOld(r, end) && b.backed) out.push(["First back-off set", dateLong(b.backed)]);
   } else out.push(["First lifted", dateLong(b.first.t)]);
   out.push(["Most reps", `${b.most.reps}, on ${dateLong(b.most.t)}`]);
   out.push(["Lifted on", `${b.days} day${b.days === 1 ? "" : "s"}, ${reps(b.reps)} in all`]);
