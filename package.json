@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "fonts": "node scripts/fonts.ts",
     "dev": "vite",
     "check": "tsc --noEmit && tsc --noEmit -p functions/tsconfig.json",
     "build": "npm run check && vite build",

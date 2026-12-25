@@ -71,6 +71,7 @@ The page asks `api.hevyapp.com` for your workouts itself and keeps them in Index
 
 ```sh
 npm install
+npm run fonts    # three font files from Fontshare, whose license keeps them out of repositories
 npm run dev      # the site at localhost:4517, sample log and export files work
 npm test         # 75 unit tests
 npm run e2e      # 42 browser tests of the built site with a pretend Hevy, after npm run build
@@ -78,7 +79,7 @@ npm run e2e      # 42 browser tests of the built site with a pretend Hevy, after
 
 To connect real accounts, register an app at [developers.hevy.com](https://developers.hevy.com) with the redirect `https://<your site>/api/callback`, deploy to Cloudflare Pages and set `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET` and a random `SESSION_KEY` as secrets.
 
-TypeScript and Vite, no framework, no runtime dependencies. Type is Clash Display and Switzer from Fontshare, under the ITF Free Font License.
+TypeScript and Vite, no framework, no runtime dependencies. Type is Clash Display and Switzer from [Fontshare](https://www.fontshare.com/licenses/itf-ffl), under the ITF Free Font License.
 
 ## What it can't do
 
