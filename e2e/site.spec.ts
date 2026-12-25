@@ -134,6 +134,19 @@ test.describe("before a set", () => {
     const n = (await page.locator(".note").boundingBox())!, t = (await page.locator("#field .lead2").boundingBox())!;
     expect(n.x > t.x + t.width || n.y > t.y + t.height || n.y + n.height < t.y).toBe(true);
   });
+  test("the words on a low rod stay inside its own row", async ({ page }) => {
+    for (const [width, at] of [[1440, "/app?log=sample#/lift/bench"], [390, "/app?log=sample#/lift/bench"], [1440, "/#field"], [390, "/#field"]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("about:blank"); await page.goto(at);
+      for (const w of [90, 115, 155]) {
+        const lane = page.locator(`.lanes [data-w="${w}"]`);
+        await lane.evaluate((b: HTMLElement) => b.click());
+        const [n, b, c] = await Promise.all([".note", `.lanes [data-w="${w}"]`, ".field canvas"].map((q) => page.locator(q).first().boundingBox()));
+        expect(Math.abs(n!.y + n!.height / 2 - (b!.y + b!.height / 2)), `${w} at ${width}`).toBeLessThan(2);
+        expect(n!.x, `${w} at ${width}`).toBeGreaterThanOrEqual(c!.x);
+      }
+    }
+  });
   test("takes any number typed, any lift, and says what the plates can't make", async ({ page }) => {
     await page.goto("/app?log=sample#/today/bench/225");
     const w = page.getByLabel("Today's weight, lb");

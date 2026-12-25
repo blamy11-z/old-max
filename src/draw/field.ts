@@ -35,6 +35,16 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
     const h = m.w === sel ? thick * 1.5 : thick, x1 = Math.max(x(Math.min(a.t1, a.at(upto))), L + h);
     return { h, x0: Math.min(x(ss[m.from]!.t), x1 - h), x1 };
   };
+  const ruler = document.createElement("canvas").getContext("2d")!;
+  /** The day the chosen rod was the max, and where it is written: before the rod, or on it when the rod starts at the edge or a paragraph is in the way. */
+  const tag = (m: (typeof maxes)[number]) => {
+    const px = small ? 13 : 15, word = voice(m.until === null ? "Your max" : "Was your max"), day = small ? "" : dateLong(ss[m.from]!.t);
+    ruler.font = `500 ${px}px Switzer, sans-serif`;
+    const wide = Math.ceil(ruler.measureText(`${word} ${day}`.trim()).width) + 2, x0 = Math.min(x(ss[m.from]!.t), R - thick * 1.5), Y = y(m.w);
+    const c = o.clear?.getBoundingClientRect(), b = c && el.getBoundingClientRect();
+    const hits = c && b && b.left + x0 - 12 - wide < c.right + 16 && b.top + Y - 11 < c.bottom && b.top + Y + 11 > c.top;
+    return { word, day, wide, on: (x0 < wide + 16 || !!hits) && R - x0 > wide + 24 };
+  };
   const paint = () => {
     const g = crisp(canvas, W, H), stopT = a.at(upto);
     g.font = "400 15px Switzer, sans-serif";
@@ -59,8 +69,8 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
       if (!on || h < 19) continue;
       // The chosen rod says what its colors mean.
       g.globalAlpha = 1; g.font = `500 ${small ? 13 : 15}px Clash, sans-serif`; g.fillStyle = "#1c0e08"; g.textBaseline = "middle";
-      const words = turns(lift, m.w).filter((c) => c.t <= stopT);
-      place(words.map((c) => ({ x: x(c.t) + 9, w: g.measureText(c.word).width })), x0 + 12, x1 - 9).forEach((X, i) => { if (X !== null) g.fillText(words[i]!.word, X, Y + 1); });
+      const t = tag(m), words = turns(lift, m.w).filter((c) => c.t <= stopT);
+      place(words.map((c) => ({ x: x(c.t) + 9, w: g.measureText(c.word).width })), x0 + (t.on ? t.wide + 30 : 12), x1 - 9).forEach((X, i) => { if (X !== null) g.fillText(words[i]!.word, X, Y + 1); });
       g.textBaseline = "alphabetic"; g.font = "400 15px Switzer, sans-serif";
     }
     g.globalAlpha = 1;
@@ -74,19 +84,16 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
     const each = Math.max(1, Math.ceil((small ? 24 : 27) / step));
     lanes.innerHTML = maxes.map((m, i) => `<li><button type="button" aria-pressed="${m.w === sel}" data-w="${m.w}" style="top:${y(m.w)}px"${i % each && m.w !== sel ? ' class="sr" tabindex="-1"' : ""}><b>${num(m.w)}</b>${small ? "" : `<span>${status(m.w)}</span>`}</button></li>`).join("");
   };
-  /** The day it was the max is written over the start of the chosen rod, where the staircase leaves room. */
+  /** The day it was the max is written before the chosen rod, where the staircase leaves room, or on the rod itself. */
   const caption = () => {
     notes.innerHTML = "";
     const m = maxes.find((k) => k.w === sel)!;
     if (ss[m.from]!.t > a.at(upto)) return;
-    const p = document.createElement("p"), wide = small ? 96 : 210, { x0 } = ends(m), left = x0 > wide;
-    p.className = "note"; p.innerHTML = `<b>${voice(m.until === null ? "Your max" : "Was your max")}</b> ${small ? "" : dateLong(ss[m.from]!.t)}`;
-    const above = `left:${x0}px;top:${y(sel) - thick * 0.75 - 26}px`;
-    p.style.cssText = left ? `right:${W - x0 + 12}px;top:${y(sel) - 11}px` : above;
-    notes.append(p);
-    // On the front page a paragraph shares this corner. The words go over the rod when they would run into it.
-    const n = p.getBoundingClientRect(), c = o.clear?.getBoundingClientRect();
-    if (left && c && n.left < c.right + 16 && n.top < c.bottom && n.bottom > c.top) p.style.cssText = above;
+    const p = document.createElement("p"), t = tag(m), { x0, x1 } = ends(m);
+    p.className = t.on ? "note on" : "note"; p.innerHTML = `<b>${t.word}</b> ${t.day}`;
+    p.style.cssText = t.on ? `left:${x0 + 12}px;top:${y(sel) - 11}px` : `right:${W - x0 + 12}px;top:${y(sel) - 11}px`;
+    // While the rod is still growing the words wait until they fit on it.
+    if (!t.on || x1 - x0 > t.wide + 24) notes.append(p);
   };
   const draw = () => { if (!el.clientWidth) return; measure(); paint(); label(); caption(); };
   const pick = (w: number, tell = true) => { sel = w; label(); paint(); caption(); if (tell) o.pick?.(w); };
