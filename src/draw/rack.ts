@@ -1,4 +1,4 @@
-import { type Lift, type Reign } from "../core/lives.ts";
+import { isOld, type Lift, type Reign } from "../core/lives.ts";
 import { change, judge, meetings, neighbors, type Verdict, type WarmUp, warmUp } from "../core/rack.ts";
 import type { Unit } from "../core/types.ts";
 import { dateLong, dateNear, daysBetween, kit, nextLoad, num, plates } from "../core/units.ts";
@@ -63,7 +63,7 @@ export function rack(el: HTMLElement, o: RackOptions) {
     <div class="met"><h3></h3><ul></ul></div></div>`;
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
   const input = q<HTMLInputElement>("input"), box = q(".ironbox"), next = q<HTMLButtonElement>(".next");
-  const known = (m: Reign | null) => (m ? `your max on ${dateLong(lift.sessions[m.from]!.t)}` : "");
+  const known = (m: Reign | null) => (m ? `your max ${m.until === null ? "since" : "on"} <span class="nw">${dateLong(lift.sessions[m.from]!.t)}</span>` : "");
   const best = () => lift.sessions.at(-1)!.best;
   const loads = () => [...way.rungs.map((r) => r.w), w];
 
@@ -95,19 +95,19 @@ export function rack(el: HTMLElement, o: RackOptions) {
     if (got === null) return;
     const j = judge(lift, w, got), [big, small] = said(j.verdict, w, got, neighbors(lift, w));
     v.className = `verdict${j.verdict.kind === "max" || j.verdict.kind === "most" ? " new" : ""}`;
-    v.innerHTML = `<b>${big}</b><span>${small} ${got > 1 ? `Worth about ${num(Math.round(j.single))} for one rep. Your last twelve weeks say ${num(Math.round(j.best))}.` : `Your last twelve weeks say ${num(Math.round(j.best))} for one rep.`}</span>`;
+    v.innerHTML = `<b>${big}</b><span>${small} ${got > 1 ? `Worth about ${num(Math.round(j.single))} for one rep. Your last twelve weeks point to about ${num(Math.round(j.best))}.` : `Your last twelve weeks point to about ${num(Math.round(j.best))} for one rep.`}</span>`;
   };
   const about = () => {
     const seen = meetings(lift, w), side = neighbors(lift, w), load = plates(w, unit), top = Math.max(...lift.sessions.map((s) => s.top)), share = Math.round((w / best()) * 100), reign = lift.reigns.find((r) => r.w === w);
     q(".knows").innerHTML = lift.gear === "barbell" && load.rest ? `Your plates can't make ${num(w)}. They make ${num(nextLoad(w, unit, lift.gear, -1))}${nextLoad(w, unit, lift.gear, 1) > w ? ` or ${num(nextLoad(w, unit, lift.gear, 1))}` : ""}.`
       : lift.gear === "barbell" && w < kit(unit).bar ? `Your bar alone is ${num(kit(unit).bar)}.`
-      : w > top ? `You have never lifted this. Your max is ${num(top)}.`
-      : reign && reign.until === null ? `Your max, ${dateLong(lift.sessions[reign.from]!.t)}.`
-      : `${share}% of your best, ${num(Math.round(best()))}.${reign && !reign.start ? ` It was your max on ${dateLong(lift.sessions[reign.from]!.t)}.` : ""}`;
+      : w > top ? `You have never lifted this. Your ${lift.reigns.at(-1)!.start ? "heaviest" : "max"} is ${num(top)}.`
+      : reign && reign.until === null ? `Your ${reign.start ? "heaviest" : "max"} since ${dateLong(lift.sessions[reign.from]!.t)}.`
+      : `${reign && !reign.start ? `Your max on ${dateLong(lift.sessions[reign.from]!.t)}. ` : ""}About ${share}% of your best now.`;
     q(".met h3").textContent = seen.length ? `Last times at ${num(w)}` : `Nothing at ${num(w)} yet`;
     q(".met ul").innerHTML = seen.length ? seen.map((m) => { const r = m.sets.find((s) => s.rpe !== null)?.rpe; return `<li><span>${dateLong(m.t)}</span><b>${m.sets.map((s) => s.reps).join(", ")}</b><span>${m.sets.length > 1 ? "reps" : m.sets[0]!.reps === 1 ? "rep" : "reps"}${r ? `, RPE ${r}` : ""}</span></li>`; }).join("")
       : [side.below, side.above].filter((x): x is number => x !== null).map((x) => { const m = meetings(lift, x, 1)[0]!; return `<li><button type="button" data-to="${x}">${num(x)}</button><b>${m.sets.map((s) => s.reps).join(", ")}</b><span>${m.sets.length === 1 && m.sets[0]!.reps === 1 ? "rep" : "reps"} on ${dateNear(m.t, end)}</span></li>`; }).join("");
-    q(".then").textContent = `At ${num(w)}, tap the reps you got here and see how they compare with your log.`;
+    q(".then").textContent = `After ${num(w)} you tap your reps here and see how they compare with your log.`;
     q(".got h3").textContent = `How did ${num(w)} go?`;
     q(".reps").setAttribute("aria-label", `Reps at ${num(w)}`);
   };
@@ -116,14 +116,14 @@ export function rack(el: HTMLElement, o: RackOptions) {
     done = Math.min(done, way.rungs.length);
     const all = loads();
     q(".way h3").textContent = way.rungs.length ? `The way up to ${num(w)}` : `Straight to ${num(w)}`;
-    const old = way.rungs.filter((r) => r.max).length;
+    const old = way.rungs.filter((r) => isOld(r.max, lift.sessions.length - 1)).length;
     const share = (r: { w: number }) => Math.round((r.w / w) * 100), after = way.rungs.slice(lift.gear === "barbell" ? 1 : 0);
     q(".src").textContent = way.from ? `Copied from ${dateLong(way.from.t)}, when you worked up to ${num(way.from.top)}.${way.fitted ? " Changed to fit your plates." : ""}`
-      : way.rungs.length ? `No warm-up near this weight in the last year of your log. These steps are ours: ${[lift.gear === "barbell" ? "the bar" : "", after.length > 1 ? `${share(after[0]!)}% to ${share(after.at(-1)!)}% of ${num(w)}` : after.length ? `${share(after[0]!)}% of ${num(w)}` : ""].filter(Boolean).join(", then ")}.${old ? ` ${old === 1 ? "One of them is an old max of yours" : `${old} of them are old maxes of yours`}.` : ""}` : "This is light enough to start with.";
+      : way.rungs.length ? `No warm-up near this weight in the last year of your log, so Old Max worked these steps out: ${[lift.gear === "barbell" ? "the bar" : "", after.length > 1 ? `${share(after[0]!)}% to ${share(after.at(-1)!)}% of ${num(w)}` : after.length ? `${share(after[0]!)}% of ${num(w)}` : ""].filter(Boolean).join(", then ")}.${old ? ` ${old === 1 ? "One of them is an old max of yours" : `${old} of them are old maxes of yours`}.` : ""}` : "This is light enough to start with.";
     q(".way ol").classList.toggle("long", all.some((x) => num(x).length > 3));
     q(".way ol").innerHTML = all.map((x, i) => {
       const r = way.rungs[i];
-      return `<li><button type="button" data-step="${i}" style="--c:${css(metal(x / best()))}"><i aria-hidden="true"></i><b>${num(x)}</b><span class="x">${r ? `× ${r.reps}` : "today"}</span><span class="do">${move(lift, i ? all[i - 1]! : null, x, unit)}</span><span class="was">${r?.past ? `past this weight since <span class="nw">${dateLong(r.past)}</span>` : r ? known(r.max) : ""}</span></button></li>`;
+      return `<li><button type="button" data-step="${i}" style="--c:${css(metal(x / best()))}"><i aria-hidden="true"></i><b>${num(x)}</b><span class="x">${r ? `× ${r.reps}` : "today"}</span><span class="do">${move(lift, i ? all[i - 1]! : null, x, unit)}</span><span class="was">${r?.past ? `you passed it on <span class="nw">${dateLong(r.past)}</span>` : r ? known(r.max) : ""}</span></button></li>`;
     }).join("");
   };
   const chips = () => {
@@ -142,8 +142,8 @@ export function rack(el: HTMLElement, o: RackOptions) {
     v = Math.round(Math.max(1, Math.min(2000, v)) * 100) / 100;
     if (!Number.isFinite(v)) { input.value = String(w); return; }
     if (v !== w) {
-      // Another weight halfway up keeps the bar as it is loaded now, as long as the new way still passes it.
-      const on = loads()[done]!, last = done > 0 && done === way.rungs.length, near = Math.abs(v - w) <= w * 0.12;
+      // Another weight halfway up keeps the bar as it is loaded now, as long as the new way still passes it. Before the first step nothing is done yet.
+      const on = done ? loads()[done]! : 0, last = done > 0 && done === way.rungs.length, near = Math.abs(v - w) <= w * 0.12;
       w = v; got = null; steps();
       done = last ? (near ? way.rungs.length : 0) : on < v ? Math.max(0, way.rungs.filter((r) => r.w <= on).length - 1) : 0;
     }

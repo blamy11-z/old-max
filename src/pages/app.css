@@ -91,7 +91,7 @@
 }
 @media (max-width: 720px) {
   .top nav.main { position: fixed; left: 0; right: 0; bottom: 0; gap: 0; background: var(--iron); border-top: 1px solid var(--line); padding: 0 8px env(safe-area-inset-bottom); } .top nav.main a { display: grid; place-items: center; flex: 1; min-height: 58px; padding: 0; }
-  body:has(nav.main) .foot { padding-bottom: 92px; } .reps, .verdict { scroll-margin-bottom: 78px; }
+  body:has(nav.main) .foot { padding-bottom: 92px; } .reps, .verdict, .field { scroll-margin-bottom: 78px; }
   .menu .drop { width: min(330px, calc(100vw - 40px)); } .acts .btn { flex: 1 1 100%; }
   .table thead { display: none; } .table tr { display: grid; grid-template-columns: 1fr auto; padding: 14px 0; border-top: 1px solid var(--line); } .table tr:last-child { border-bottom: 1px solid var(--line); }
   .table td, .table tr:last-child td { border: 0; padding: 3px 0; } .table td[data-l]::before { content: attr(data-l) " "; color: var(--dust); } .table td { grid-column: 1 / -1; }

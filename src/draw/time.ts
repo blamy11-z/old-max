@@ -52,6 +52,24 @@ export function animate(ms: number, step: (k: number) => void, end?: () => void)
   id = requestAnimationFrame(f);
   return () => cancelAnimationFrame(id);
 }
+/**
+ * Brings a drawing onto the screen before it starts to move. One taller than the screen begins at its bottom, where the
+ * oldest days are, and `top` goes on to the newest, unless the page was scrolled by hand meanwhile.
+ */
+export function look(el: HTMLElement): { there: Promise<void>; top: () => void } {
+  const edge = 16, foot = parseFloat(getComputedStyle(el).scrollMarginBottom) || edge, room = innerHeight - edge - foot, r = el.getBoundingClientRect();
+  const tall = r.height > room, seen = Math.min(r.bottom, innerHeight - foot) - Math.max(r.top, edge);
+  if (!tall && seen > r.height - 40) return { there: Promise.resolve(), top: () => {} };
+  let rest = -1;
+  scrollBy({ top: tall ? r.bottom - innerHeight + foot : r.top - edge - (room - r.height) / 2, behavior: "smooth" });
+  const there = new Promise<void>((ok) => {
+    const s = performance.now();
+    let was = -1, same = 0;
+    const f = () => { same = scrollY === was ? same + 1 : 0; was = scrollY; if (same > 8 || performance.now() - s > 1200) { rest = scrollY; ok(); } else requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
+  return { there, top: () => { if (!tall || rest < 0) return; if (Math.abs(scrollY - rest) < 3) scrollBy({ top: el.getBoundingClientRect().top - edge, behavior: "smooth" }); rest = -1; } };
+}
 export function crisp(c: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
   const d = Math.min(2, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d);
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }

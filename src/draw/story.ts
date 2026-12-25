@@ -25,7 +25,7 @@ export interface StoryOptions {
   level?: 1 | 2;
   play?: boolean;
 }
-const WORDS = ["your max", "your warm-up", "a work set", "light now", "heavy again", "too heavy"];
+const WORDS = ["your max", "your heaviest", "your warm-up", "a work set", "light now", "heavy again", "too heavy"];
 
 /** One weight, one bar, and the years. The page is as hot as the bar was on the day under the handle. */
 export function story(el: HTMLElement, o: StoryOptions) {
@@ -53,7 +53,7 @@ export function story(el: HTMLElement, o: StoryOptions) {
   };
   /** What the colors of the rod mean, written over the days they begin. */
   const marks = (wide: number) => {
-    const row = q<HTMLElement>(".turns"), all = reign ? [{ t: ss[reign.from]!.t, word: "max" }, ...turns(lift, w)] : [];
+    const row = q<HTMLElement>(".turns"), all = reign ? [{ t: ss[reign.from]!.t, word: reign.start ? "start" : "max" }, ...turns(lift, w)] : [];
     row.innerHTML = all.map((m) => `<span>${m.word}</span>`).join("");
     const words = [...row.querySelectorAll<HTMLElement>("span")];
     const spots = all.map((m, i) => ({ x: 11 + (wide - 34) * a.x(m.t), w: words[i]!.offsetWidth }));

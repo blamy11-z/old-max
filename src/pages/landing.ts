@@ -27,9 +27,9 @@ const chart = field($("chart"), { lift: bench, unit, sel: 185, his: true, clear:
 bio(185);
 $("play").addEventListener("click", () => { note.textContent = color; chart.play(); });
 $("summer").addEventListener("click", () => {
-  // The longest break in the log, and the heaviest old max he had used on both sides of it.
+  // The longest break in the log, and the heaviest max that had already cooled before it.
   const ss = bench.sessions, gap = ss.slice(1).reduce((g, _, i) => (daysBetween(ss[i]!.t, ss[i + 1]!.t) > daysBetween(ss[g]!.t, ss[g + 1]!.t) ? i : g), 0);
-  const a = ss[gap]!, b = ss[gap + 1]!, r = bench.reigns.filter((k) => k.until !== null && k.from <= gap).at(-1)!;
+  const a = ss[gap]!, b = ss[gap + 1]!, r = bench.reigns.filter((k) => k.until !== null && k.until <= gap && !k.start).at(-1)!;
   const low = ss.slice(gap + 1, gap + 14).reduce((m, s) => (s.best < m.best ? s : m), b);
   chart.pick(r.w);
   chart.play(Math.max(0, (a.t - ss[0]!.t) / (ss.at(-1)!.t - ss[0]!.t) - 0.08), 2600);

@@ -126,6 +126,7 @@ html { scrollbar-color: #6b5750 var(--iron); caret-color: var(--hot); }
 /* every old max as a rod that cools */
 .field { position: relative; height: clamp(300px, max(var(--rods) * 28px + 44px, min(var(--rods) * 46px + 44px, 100svh - 330px)), 1100px); }
 .key { position: absolute; right: 0; bottom: 0; width: 242px; display: flex; align-items: center; gap: 9px; font-size: 15px; line-height: 22px; color: var(--dust); white-space: nowrap; } .key i { flex: 1; height: 8px; border-radius: 4px; } .field.small .key { left: 0; width: auto; max-width: 270px; }
+.spot { min-height: 1.55em; margin-top: 14px; }
 .field canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .lanes button { position: absolute; right: 0; width: 252px; min-height: 30px; transform: translateY(-50%); display: flex; align-items: center; gap: 12px; background: none; border: 0; border-radius: 10px; padding: 0 10px; cursor: pointer; color: var(--dust); font-size: 15px; line-height: 1.2; text-align: left; white-space: nowrap; transition: background .25s, color .25s; }
 .lanes button:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
@@ -152,7 +153,7 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 .dial input { width: 1.9em; border: 0; background: none; text-align: center; padding: 0; font: 500 32px/1.2 Clash, sans-serif; letter-spacing: -.04em; border-radius: 10px; }
 .dial input:focus { outline: none; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .knows { text-wrap: balance; min-height: 1.5em; margin-top: 6px; font-size: 16px; color: color-mix(in srgb, var(--ink) 80%, transparent); }
-.now .live { margin-top: clamp(16px, 3.4svh, 34px); } .now .ironbox { width: min(100%, 76svh); margin: clamp(10px, 2.6svh, 24px) auto clamp(12px, 2.4svh, 22px); } .now .cap { position: static; } .now .cap .is { font-size: clamp(60px, min(7.6vw, 13svh), 116px); line-height: .95; letter-spacing: -.04em; } .now .cap .on { font-size: 21px; margin-top: 10px; color: var(--ink); } .then { margin-top: -18px; }
+.now .live { margin-top: clamp(16px, 3.4svh, 34px); } .now .ironbox { width: min(100%, 76svh); margin: clamp(10px, 2.6svh, 24px) auto clamp(12px, 2.4svh, 22px); } .now .cap { position: static; } .now .cap .is { font-size: clamp(60px, min(7.6vw, 13svh), 116px); line-height: .95; letter-spacing: -.04em; } .now .cap .on { font-size: 21px; margin-top: 10px; color: var(--ink); } .rack .then { margin-top: -18px; }
 .up { display: flex; justify-content: center; gap: 9px; margin-bottom: 24px; } .up i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, var(--iron) 0 2px, transparent 2.6px), var(--c); opacity: .45; transition: opacity .3s, transform .4s var(--ease); } .up .past { opacity: .18; } .up .here { opacity: 1; transform: scale(1.3); }
 .now .btn { min-width: 250px; }
 .way h3, .got h3, .met h3 { font-size: 27px; letter-spacing: -.02em; }
@@ -165,7 +166,7 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 .way .do { align-self: end; line-height: 1.3; } .way .was { grid-column: 4; font-size: 15px; color: var(--dust); line-height: 1.3; } .way .was:empty { display: none; } .way button:has(.was:empty) .do { grid-row: 1 / span 2; align-self: center; }
 .way li.past button { color: color-mix(in srgb, var(--dust) 84%, var(--iron)); } .way li.past :is(b, .x, .was) { color: inherit; } .way li.past i { opacity: .45; } .way li.past b { text-decoration: line-through; text-decoration-thickness: 2px; }
 .reps { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin: 16px 0 14px; }
-.reps button { min-height: 54px; border: 0; border-radius: 14px; cursor: pointer; font: 500 21px/1 Clash, sans-serif; background: color-mix(in srgb, var(--ink) 9%, transparent); transition: background .25s, color .25s; touch-action: manipulation; }
+.reps button { min-height: 54px; padding: 0; white-space: nowrap; border: 0; border-radius: 14px; cursor: pointer; font: 500 21px/1 Clash, sans-serif; background: color-mix(in srgb, var(--ink) 9%, transparent); transition: background .25s, color .25s; touch-action: manipulation; }
 .reps button:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); } .reps button[aria-pressed=true] { background: var(--chalk); color: var(--black); }
 .reps, .verdict { scroll-margin-bottom: 28px; }
 .verdict { border-radius: 18px; padding: 20px 24px 22px; background: color-mix(in srgb, var(--ink) 7%, transparent); } .verdict.new { background: radial-gradient(ellipse 90% 130% at 12% 0, #7a3521, #54291c); }
@@ -203,7 +204,7 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
 
 @media (max-height: 800px) and (min-width: 721px) { .top { padding-block: 14px; } .huge, .claim { margin-bottom: 12px; } .story .say .acts { margin-top: 16px; } .ironbox { margin-block: 12px; } .hero .time { padding-bottom: 18px; } }
 @media (max-width: 1240px) {
-  .way li button { grid-template-columns: 24px 66px 46px minmax(0, 1fr); column-gap: 10px; padding: 10px 12px; } .way li b { font-size: 30px; } .way .do, .way .was { letter-spacing: -.01em; }
+  .reps { gap: 5px; } .reps button { font-size: 18px; letter-spacing: -.02em; } .way li button { grid-template-columns: 24px 66px 46px minmax(0, 1fr); column-gap: 10px; padding: 10px 12px; } .way li b { font-size: 30px; } .way .do, .way .was { letter-spacing: -.01em; }
 }
 @media (max-width: 1000px) {
   .rack { grid-template-columns: minmax(0, 1fr); gap: 30px; } .side { display: contents; } .got { order: 1; } .way { order: 2; } .met { order: 3; }
@@ -225,7 +226,7 @@ select.chip { appearance: none; padding-right: 42px; background-image: linear-gr
   .pick { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); scrollbar-width: none; } .pick::-webkit-scrollbar { display: none; }
   .now { padding: 22px 14px 20px; border-radius: 22px; } .dial .to { flex: 1 1 100%; } .dial { flex-wrap: wrap; } .dial > button { width: 52px; height: 52px; } .dial input { font-size: 38px; } .up { margin-bottom: 18px; } .now .live { margin-top: 0; } .now .cap { padding: 20px 0 0; } .now .cap .is { font-size: clamp(56px, 19vw, 88px); } .now .cap .on { font-size: 19px; } .now .ironbox { width: 100%; margin: 14px 0 12px; } .now .btn { width: 100%; }
   .way li button { grid-template-columns: 22px 60px 44px minmax(0, 1fr); column-gap: 9px; padding: 8px 10px; } .way .long li button { grid-template-columns: 22px 86px 44px minmax(0, 1fr); } .way li b { font-size: 29px; } .way .do, .way .was { font-size: 15px; letter-spacing: -.01em; } .way li i { width: 24px; height: 24px; }
-  .reps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .reps { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .reps button { font-size: 21px; } .spot { min-height: 3.1em; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 @container (max-width: 1000px) { .row { grid-template-columns: 164px minmax(0, 1fr) 176px; gap: 18px; height: 92px; } .row .w { font-size: 36px; } .row .w small { font-size: 18px; } }

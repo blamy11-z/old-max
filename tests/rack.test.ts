@@ -21,6 +21,10 @@ describe("the way up", () => {
     expect(w.from!.top).toBe(155);
     expect(w.rungs.every((r) => r.w < 165)).toBe(true);
   });
+  it("calls a step that is still your max your max, not a weight you passed", () => {
+    const step = warmUp(lift(day(0, [95, 8]), day(3, [100, 8]), day(7, [135, 5]), day(14, [130, 8])), 170, "lb").rungs.find((r) => r.w === 135)!;
+    expect(step).toMatchObject({ max: { w: 135, until: null }, past: null });
+  });
   it("says so when there is nothing to copy", () => {
     const w = warmUp(lift(day(0, [185, 1]), day(3, [185, 1])), 185, "lb");
     expect(w.from).toBeNull();

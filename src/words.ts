@@ -21,7 +21,7 @@ export function standing(lift: Lift, w: number, i: number): Standing {
   let last: Session | null = null;
   for (let k = i; k >= 0 && !last; k--) if (lift.sessions[k]!.sets.some((x) => x.w === w)) last = lift.sessions[k]!;
   const note = did || (last ? `last lifted ${dateNear(last.t, s.t)}` : "not lifted yet");
-  if (reign && (reign.until === null || i < reign.until)) return { word: "your max", note, heat: Math.max(1, heat), hot: true };
+  if (reign && (reign.until === null || i < reign.until)) return { word: reign.start ? "your heaviest" : "your max", note, heat: Math.max(1, heat), hot: true };
   const warm = last?.sets.some((x) => x.w === w && isWarm(x));
   if (heat >= 0.97) return { word: "heavy again", note, heat, hot: true };
   // Not touched for half a year: neither a warm-up nor a work set, only light.

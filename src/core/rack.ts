@@ -28,7 +28,7 @@ export function neighbors(lift: Lift, w: number): { below: number | null; above:
 export interface Rung {
   w: number;
   reps: number;
-  /** The days this exact weight was the heaviest ever. */
+  /** The days this exact weight was the heaviest ever. Its `until` is null when it still is. */
   max: Reign | null;
   /** The first day this much or more was lifted, when that was not where the log starts. Null when the weight was a max itself. */
   past: number | null;
@@ -49,7 +49,7 @@ const YEAR = 365, CLOSE = 0.12, NEAR = 0.05;
 export function warmUp(lift: Lift, target: number, unit: Unit): WarmUp {
   const end = lift.sessions.length - 1, now = lift.sessions[end]!.t;
   const dated = (w: number, reps: number): Rung => {
-    const max = lift.reigns.find((r) => r.w === w && isOld(r, end)) ?? null, i = lift.sessions.findIndex((s) => s.top >= w);
+    const max = lift.reigns.find((r) => r.w === w && !r.start && (r.until === null || isOld(r, end))) ?? null, i = lift.sessions.findIndex((s) => s.top >= w);
     return { w, reps, max, past: !max && i >= 2 ? lift.sessions[i]!.t : null };
   };
   const way = (i: number) => {

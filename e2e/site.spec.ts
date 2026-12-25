@@ -108,6 +108,34 @@ test.describe("before a set", () => {
       const bar = page.locator("nav.main");
       await expect.poll(async () => { const v = (await page.locator(".verdict").boundingBox())!, n = (await bar.boundingBox())!; return n.y < height / 2 || v.y + v.height <= n.y; }).toBe(true);
     });
+  test("a lighter weight before the first step starts from the first step", async ({ page }) => {
+    await page.goto("/app?log=sample#/today");
+    const w = page.getByLabel("Today's weight, lb");
+    for (const to of ["135", "145", "95"]) {
+      await w.fill(to); await w.press("Enter");
+      await expect(page.locator(".way li").first().getByRole("button")).toHaveAttribute("aria-current", "step");
+      await expect(page.locator(".way li.past")).toHaveCount(0);
+    }
+  });
+  test("every count of reps fits on its button", async ({ page }) => {
+    for (const width of [1440, 1024, 1010, 390, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("about:blank"); await page.goto("/app?log=sample#/today/bench/205/3");
+      const all = await page.locator(".reps button").evaluateAll((b) => b.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect(), box = e.getBoundingClientRect(); return { text: e.textContent, lines: r.getClientRects().length, free: box.width - t.width }; }));
+      expect(all.filter((x) => x.lines !== 1 || x.free < 3), String(width)).toEqual([]);
+    }
+  });
+  test("the bars come back onto the screen before they move", async ({ page }) => {
+    for (const [at, button] of [["/#field", "Play three years"], ["/#field", "Why some glow twice"], ["/app?log=sample#/lift/bench", "Play the whole log"], ["/app?log=sample#/lift/rdl", "Play the whole log"]] as const) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("about:blank"); await page.goto(at);
+      await page.getByRole("button", { name: button }).click();
+      // The newest rod is the last to grow, and by then it has to be in sight.
+      await expect(page.locator(".field canvas")).toBeInViewport({ ratio: 0.6 });
+      await page.waitForTimeout(2600);
+      await expect(page.locator(".lanes li").first()).toBeInViewport();
+    }
+  });
   test("a look at kilograms does not lose the weight or the step", async ({ page }) => {
     await page.goto("/app?log=sample#/today/bench/185");
     await page.locator(".next").click();
@@ -156,7 +184,7 @@ test.describe("before a set", () => {
     await expect(w).toHaveValue("212.5");
     await w.fill("99999"); await w.press("Enter");
     await expect(w).toHaveValue("2000");
-    await expect(page.locator(".src")).toContainText("No warm-up near this weight in the last year of your log. These steps are ours");
+    await expect(page.locator(".src")).toContainText("No warm-up near this weight in the last year of your log, so Old Max worked these steps out");
     await page.getByRole("button", { name: "Deadlift", exact: true }).click();
     await expect(page.locator(".way h3")).toContainText("The way up to");
     await page.getByLabel("Another lift").selectOption({ index: 1 });
@@ -397,6 +425,14 @@ test.describe("export file", () => {
     await page.getByRole("button", { name: "Yes, delete it" }).click();
     await expect(page.locator("h1")).toHaveText("The bar is empty");
   });
+  test("one workout has a heaviest set, not a max to beat", async ({ page }) => {
+    await page.goto("/app");
+    await open(page, "one.csv", csv.slice(0, 3).join("\n"));
+    await expect(page.locator(".apphero h1")).toHaveText("95 is your heaviest");
+    await expect(page.locator(".day")).toContainText("Finding a starting weight");
+    await page.goto("/app#/today");
+    await expect(page.locator(".knows")).toContainText("Your heaviest since Oct 1, 2026.");
+  });
 });
 
 test.describe("inside a log", () => {
@@ -429,6 +465,33 @@ test.describe("inside a log", () => {
     await expect.poll(glow).toEqual(Array(5).fill("rgb(251, 139, 71)"));
     await page.getByRole("button", { name: "That day" }).first().click();
     await expect.poll(async () => new Set(await glow()).size).toBe(5);
+  });
+  test("no row of a workout moves or covers another one, whichever day is shown", async ({ page }) => {
+    for (const width of [1440, 1024, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("about:blank"); await page.goto("/app?log=sample");
+      const rows = () => page.locator(".ladder").first().locator(".row").evaluateAll((r) => r.map((e) => ({ top: Math.round(e.getBoundingClientRect().top + scrollY), bottom: Math.round(e.getBoundingClientRect().bottom + scrollY) })));
+      const now = await rows();
+      await page.getByRole("button", { name: "When it was the max" }).click();
+      await expect(page.locator(".row.then").first()).toBeVisible();
+      await page.waitForTimeout(1300);
+      const then = await rows();
+      expect(then, String(width)).toEqual(now);
+      expect(then.every((r, i) => !i || r.top >= then[i - 1]!.bottom - 1), String(width)).toBe(true);
+    }
+  });
+  test("on a day when a weight was the max, its set says so", async ({ page }) => {
+    await page.goto("/app?log=sample");
+    // A set at the weight that held the top that day is never a weight somebody had passed.
+    for (let i = 0; i < 90; i++) await page.getByRole("button", { name: "Earlier" }).click();
+    let held = 0;
+    for (let i = 0; i < 40; i++) {
+      const seen = await page.locator(".row").evaluateAll((r) => r.map((e) => e.querySelector(".when .n")!.textContent!));
+      held += seen.filter((t) => t.startsWith("Your max that day since")).length;
+      for (const t of seen) expect(t).toMatch(/^(was your max on|Your max now|Your max that day|you passed it on|where you started|The heaviest so far)/);
+      await page.getByRole("button", { name: "Earlier" }).click();
+    }
+    expect(held).toBeGreaterThan(5);
   });
   test("a phone reaches every lift from the bar at the bottom", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

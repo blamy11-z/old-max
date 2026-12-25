@@ -3,7 +3,7 @@ import type { Unit } from "../core/types.ts";
 import { dateLong, daysBetween, num } from "../core/units.ts";
 import { css, mark } from "./heat.ts";
 import { his, turns } from "../words.ts";
-import { animate, axis, bestAt, crisp, labels, nearest, place, still } from "./time.ts";
+import { animate, axis, bestAt, crisp, labels, look, nearest, place, still } from "./time.ts";
 
 const GAP = 28;
 export interface Spot { w: number; t: number; heat: number; away: number }
@@ -38,7 +38,7 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
   const ruler = document.createElement("canvas").getContext("2d")!;
   /** The day the chosen rod was the max, and where it is written: before the rod, or on it when the rod starts at the edge or a paragraph is in the way. */
   const tag = (m: (typeof maxes)[number]) => {
-    const px = small ? 13 : 15, word = voice(m.until === null ? "Your max" : "Was your max"), day = small ? "" : dateLong(ss[m.from]!.t);
+    const px = small ? 13 : 15, word = voice(m.start ? (m.until === null ? "Your heaviest" : "Your start") : m.until === null ? "Your max" : "Was your max"), day = small ? "" : dateLong(ss[m.from]!.t);
     ruler.font = `500 ${px}px Switzer, sans-serif`;
     const wide = Math.ceil(ruler.measureText(`${word} ${day}`.trim()).width) + 2, x0 = Math.min(x(ss[m.from]!.t), R - thick * 1.5), Y = y(m.w);
     const c = o.clear?.getBoundingClientRect(), b = c && el.getBoundingClientRect();
@@ -78,7 +78,7 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
   };
   const status = (w: number) => {
     const b = biography(lift, w)!, r = b.reign!;
-    return voice(r.until === null ? "your max now" : `${Math.round(b.heatNow * 100)}% of your best`);
+    return voice(r.until === null ? (r.start ? "your heaviest" : "your max now") : `${Math.round(b.heatNow * 100)}% of your best`);
   };
   const label = () => {
     const each = Math.max(1, Math.ceil((small ? 24 : 27) / step));
@@ -97,7 +97,15 @@ export function field(el: HTMLElement, o: { lift: Lift; unit: Unit; sel?: number
   };
   const draw = () => { if (!el.clientWidth) return; measure(); paint(); label(); caption(); };
   const pick = (w: number, tell = true) => { sel = w; label(); paint(); caption(); if (tell) o.pick?.(w); };
-  const play = (from = 0, ms = 4200) => { stop(); if (still()) { upto = 1; return draw(); } at = null; stop = animate(ms, (k) => { upto = from + (1 - from) * k; paint(); caption(); }); };
+  const play = (from = 0, ms = 4200) => {
+    stop();
+    if (still()) { upto = 1; return draw(); }
+    at = null; upto = from; paint(); caption();
+    // On a phone the button is a screen below the bars. First the bars come back, then they move.
+    const seen = look(el); let gone = false, end = () => {};
+    stop = () => { gone = true; end(); };
+    void seen.there.then(() => { if (!gone) end = animate(ms, (k) => { upto = from + (1 - from) * k; paint(); caption(); if (k > 0.4) seen.top(); }); });
+  };
 
   lanes.addEventListener("click", (e) => { const b = (e.target as Element).closest("button"); if (b) { stop(); upto = 1; at = null; pick(+b.dataset.w!); lanes.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({ preventScroll: true }); } });
   const over = (e: PointerEvent, tap: boolean) => {

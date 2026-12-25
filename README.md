@@ -50,7 +50,7 @@ We checked before building. 52 lifters keep Hevy or Strong exports in their own 
 | Warm-ups on Today copied from the log, not made up by us | 79 of 117 |
 | Warm-ups on Today with at least one dated step | 59 of 117 |
 
-The training days are those with at least one lift that already had ten sessions behind it. The last two rows are the six most trained lifts of each of the 21 Hevy logs, at the last working weight. Somebody who was already strong on the first day of the log sees fewer dates: their light weights never were a max in it.
+The training days are those with at least one lift that already had ten sessions behind it. The last two rows take the six most trained lifts of each of the 21 Hevy logs, at the last working weight. Lifts with fewer than ten sessions, and weights light enough to need no warm-up, are left out. Somebody who was already strong on the first day of the log sees fewer dates: their light weights never were a max in it.
 
 Totals are in [`results/logs.json`](results/logs.json), the script is [`scripts/measure.ts`](scripts/measure.ts). The files belong to the people who wrote them, so they are not in this repository and nobody is named.
 
@@ -72,8 +72,8 @@ The page asks `api.hevyapp.com` for your workouts itself and keeps them in Index
 ```sh
 npm install
 npm run dev      # the site at localhost:4517, sample log and export files work
-npm test         # 73 unit tests
-npm run e2e      # 36 browser tests of the built site with a pretend Hevy, after npm run build
+npm test         # 74 unit tests
+npm run e2e      # 42 browser tests of the built site with a pretend Hevy, after npm run build
 ```
 
 To connect real accounts, register an app at [developers.hevy.com](https://developers.hevy.com) with the redirect `https://<your site>/api/callback`, deploy to Cloudflare Pages and set `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET` and a random `SESSION_KEY` as secrets.

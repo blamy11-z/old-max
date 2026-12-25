@@ -6,7 +6,7 @@ import { css, weather } from "./heat.ts";
 import { iron } from "./iron.ts";
 
 const W = 1080, H = 1350;
-const MINE: Record<string, string> = { "your max": "my max", "your warm-up": "my warm-up", "too heavy": "too heavy" };
+const MINE: Record<string, string> = { "your max": "my max", "your heaviest": "my heaviest", "your warm-up": "my warm-up" };
 
 /** A drawing turned into an image can't see the fonts of the page, so the font travels inside it. */
 let inside: Promise<string> | null = null;
@@ -53,7 +53,7 @@ export async function picture(lift: Lift, w: number, unit: Unit): Promise<Blob> 
   while (last > 0 && !lift.sessions[last]!.sets.some((s) => s.w === w)) last--;
   const end = standing(lift, w, last), word = MINE[end.word] ?? end.word;
   let ink: string;
-  if (!reign || reign.from === last || end.word === "your max") ink = await half(g, 0, H, lift, w, unit, last, `${num(w)} is ${word}`);
+  if (!reign || reign.start || reign.from === last || end.word === "your max") ink = await half(g, 0, H, lift, w, unit, last, `${num(w)} is ${word}`);
   else {
     await half(g, 0, H / 2, lift, w, unit, reign.from, `${num(w)} was my max`);
     ink = await half(g, H / 2, H / 2, lift, w, unit, last, `${num(w)} is ${word}`);
