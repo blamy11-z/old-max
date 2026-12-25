@@ -72,7 +72,7 @@ The page asks `api.hevyapp.com` for your workouts itself and keeps them in Index
 ```sh
 npm install
 npm run dev      # the site at localhost:4517, sample log and export files work
-npm test         # 74 unit tests
+npm test         # 75 unit tests
 npm run e2e      # 42 browser tests of the built site with a pretend Hevy, after npm run build
 ```
 

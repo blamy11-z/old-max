@@ -88,6 +88,7 @@ test.describe("before a set", () => {
       await page.goto("about:blank"); await page.goto("/app?log=sample#/today/bench/205/3");
       await page.locator(".reps").getByRole("button", { name: "7", exact: true }).click();
       await expect(page.locator(".verdict b")).toHaveText("Your most at 205");
+      await expect(page.locator(".verdict span")).toContainText("Today's set is worth about 253 for one rep, up from 246.");
       const [box, big, small] = await Promise.all([".verdict", ".verdict b", ".verdict span"].map(async (s) => (await page.locator(s).boundingBox())!));
       expect(small!.y).toBeGreaterThanOrEqual(big!.y + big!.height);
       expect(big!.height).toBeLessThan(44);

@@ -59,6 +59,14 @@ export function turns(lift: Lift, w: number): { t: number; word: string }[] {
 /** The same words about somebody else: the sample log is Walt's. */
 export const his = (s: string) => s.replace(/\bYour\b/g, "His").replace(/\byour\b/g, "his");
 
+/** One line that puts today's set next to the last twelve weeks. Two bare estimates side by side left people guessing which one was good news. */
+export function worth(single: number, best: number, count: number): string {
+  const s = Math.round(single), b = Math.round(best);
+  if (count <= 1) return `Your last twelve weeks point to about ${num(b)} for one rep.`;
+  const set = `Today's set is worth about ${num(s)} for one rep`;
+  return s > b ? `${set}, up from ${num(b)}.` : s === b ? `${set}, level with your best now.` : `${set}. Your best now is about ${num(b)}.`;
+}
+
 /** What the chart says about the spot under the pointer. The best is an estimate, so an old max can pass it after a break. */
 export const pointed = (s: { w: number; t: number; heat: number }) => `${dateLong(s.t)}: ${num(s.w)} was ${s.heat >= 1 ? "as good as a max" : `${Math.round(s.heat * 100)}% of the best`} that day.`;
 

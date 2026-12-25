@@ -2,7 +2,7 @@ import { isOld, type Lift, type Reign } from "../core/lives.ts";
 import { change, judge, meetings, neighbors, type Verdict, type WarmUp, warmUp } from "../core/rack.ts";
 import type { Unit } from "../core/types.ts";
 import { dateLong, dateNear, daysBetween, kit, nextLoad, num, plates } from "../core/units.ts";
-import { esc, plain, reps } from "../words.ts";
+import { esc, plain, reps, worth } from "../words.ts";
 import { css, metal } from "./heat.ts";
 import { iron } from "./iron.ts";
 
@@ -95,7 +95,7 @@ export function rack(el: HTMLElement, o: RackOptions) {
     if (got === null) return;
     const j = judge(lift, w, got), [big, small] = said(j.verdict, w, got, neighbors(lift, w));
     v.className = `verdict${j.verdict.kind === "max" || j.verdict.kind === "most" ? " new" : ""}`;
-    v.innerHTML = `<b>${big}</b><span>${small} ${got > 1 ? `Worth about ${num(Math.round(j.single))} for one rep. Your last twelve weeks point to about ${num(Math.round(j.best))}.` : `Your last twelve weeks point to about ${num(Math.round(j.best))} for one rep.`}</span>`;
+    v.innerHTML = `<b>${big}</b><span>${small} ${worth(j.single, j.best, got)}</span>`;
   };
   const about = () => {
     const seen = meetings(lift, w), side = neighbors(lift, w), load = plates(w, unit), top = Math.max(...lift.sessions.map((s) => s.top)), share = Math.round((w / best()) * 100), reign = lift.reigns.find((r) => r.w === w);

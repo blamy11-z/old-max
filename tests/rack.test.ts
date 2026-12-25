@@ -4,6 +4,7 @@ import { buildLifts, type Lift, setWarmLine, WARM, biography } from "../src/core
 import { change, judge, meetings, neighbors, warmUp } from "../src/core/rack.ts";
 import type { Workout } from "../src/core/types.ts";
 import { across, loadable, nextLoad, plates, setKit, toKg } from "../src/core/units.ts";
+import { worth } from "../src/words.ts";
 
 const T0 = Date.UTC(2026, 0, 5, 18), DAY = 86_400_000;
 const day = (n: number, ...sets: [number, number][]): Workout => ({ id: `d${n}`, title: "Push", t: T0 + n * DAY, entries: [{ ex: "bench", title: "Bench Press (Barbell)", sets: sets.map(([w, reps]) => ({ kg: toKg(w, "lb"), reps, kind: "normal", rpe: null })) }] });
@@ -147,5 +148,14 @@ describe("the same weight in the other unit", () => {
     expect(across(85, "kg", "lb", "barbell")).toBe(185);
     expect(across(100, "kg", "kg", "barbell")).toBe(100);
     expect(across(50, "lb", "kg", "dumbbell")).toBe(22.5);
+  });
+});
+
+describe("what today's set is worth", () => {
+  it("says which of the two numbers is the good news", () => {
+    expect(worth(247.5, 246.2, 3)).toBe("Today's set is worth about 248 for one rep, up from 246.");
+    expect(worth(246.4, 246.2, 3)).toBe("Today's set is worth about 246 for one rep, level with your best now.");
+    expect(worth(232.5, 246.2, 2)).toBe("Today's set is worth about 233 for one rep. Your best now is about 246.");
+    expect(worth(225, 246.2, 1)).toBe("Your last twelve weeks point to about 246 for one rep.");
   });
 });
